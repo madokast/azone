@@ -108,12 +108,15 @@ export default class IndexDBObjectStorage implements ObjectStorage {
   async list(prefix: string): Promise<string[]> {
     mustEndWithSlash(prefix);
     const db = await this.dbPromise
-    let paths = await db.get(STORE_LISTS, prefix)
-    if (paths === undefined) {
-      paths = await this.proxy.list(prefix)
+    try {
+      const paths = await this.proxy.list(prefix)
       await db.put(STORE_LISTS, paths, prefix)
+      return paths
+    } catch (error) {
+      const cached = await db.get(STORE_LISTS, prefix)
+      if (cached !== undefined) return cached
+      throw error
     }
-    return paths
   }
 
   async clearAll(): Promise<void> {
