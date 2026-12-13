@@ -24,4 +24,43 @@ describe("MediaSlot", () => {
     expect(markup).toContain("text-overflow:ellipsis");
     expect(markup).toContain("white-space:nowrap");
   });
+
+  it("keeps using the source url for image attachments", () => {
+    const media: MediaSlotValue = {
+      attachment: {
+        id: "image-2",
+        mimeType: "image/jpeg",
+        thumbnailUrl: "blob:thumb",
+        sourceUrl: "blob:source",
+      },
+      postId: "post-2",
+      postContent: "a photo",
+      createdAt: "2026-04-30T08:00:00.000Z",
+    };
+
+    const markup = renderToStaticMarkup(<MediaSlot media={media} />);
+
+    expect(markup).toContain('src="blob:source"');
+    expect(markup).toContain("object-fit:cover");
+  });
+
+  it("falls back to the attachment thumbnail for non-image attachments", () => {
+    const media: MediaSlotValue = {
+      attachment: {
+        id: "file-1",
+        mimeType: "application/pdf",
+        thumbnailUrl: "blob:thumb",
+        sourceUrl: "blob:source",
+      },
+      postId: "post-3",
+      postContent: "a pdf attachment",
+      createdAt: "2026-04-30T08:00:00.000Z",
+    };
+
+    const markup = renderToStaticMarkup(<MediaSlot media={media} />);
+
+    expect(markup).toContain('src="blob:thumb"');
+    expect(markup).not.toContain('src="blob:source"');
+    expect(markup).toContain("object-fit:contain");
+  });
 });
