@@ -96,3 +96,4 @@
 - 为 Attachment 构造参数 revokeObjectURL 补充注释，说明其用于测试替身注入。
 - Media 槽位点击定位从比较 sourceUrl 改为比较 attachment.id。
 - Media 网格展示改用 thumbnailUrl，图片不再读取 sourceUrl。
+- 归档导出改为通过 Attachment.loadSource() 按需加载附件，使用后释放 sourceUrl，并调用 dispose() 释放缩略图。

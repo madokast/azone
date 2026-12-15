@@ -1,5 +1,5 @@
 import type { ArchiveService, ExportPostsOptions } from "./service.interface";
-import type { Attachment, AttachmentService, MetaAttachment } from "../attachments";
+import type { AttachmentService, MetaAttachment } from "../attachments";
 import type { Post, PostService } from "../posts";
 import { ZipBuilder } from "../../tools/zip";
 import { ARCHIVE_MANIFEST_FILE } from "./schema";
@@ -76,8 +76,10 @@ async function readArchiveAttachments(
   const result: { entry: ArchiveAttachmentEntry; data: Uint8Array }[] = [];
   for (const meta of metas) {
     const attachment = await attachmentService.getAttachment(meta);
+    let sourceUrl: string | undefined;
     try {
-      const data = await readSourceBytes(attachment);
+      sourceUrl = await attachment.loadSource();
+      const data = await readSourceBytes(sourceUrl);
       result.push({
         entry: {
           ...meta,
@@ -88,14 +90,15 @@ async function readArchiveAttachments(
         data,
       });
     } finally {
+      if (sourceUrl) URL.revokeObjectURL(sourceUrl);
       attachment.dispose();
     }
   }
   return result;
 }
 
-async function readSourceBytes(attachment: Attachment): Promise<Uint8Array> {
-  const buffer = await fetch(attachment.sourceUrl).then(response => response.arrayBuffer());
+async function readSourceBytes(sourceUrl: string): Promise<Uint8Array> {
+  const buffer = await fetch(sourceUrl).then(response => response.arrayBuffer());
   return new Uint8Array(buffer);
 }
 
