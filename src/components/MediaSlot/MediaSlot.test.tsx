@@ -22,12 +22,12 @@ describe("MediaSlot", () => {
     const markup = renderToStaticMarkup(<MediaSlot media={media} />);
 
     expect(markup).toContain("hello, world from a long post");
-    expect(markup).toContain('src="blob:source"');
+    expect(markup).toContain('src="blob:thumb"');
     expect(markup).toContain("text-overflow:ellipsis");
     expect(markup).toContain("white-space:nowrap");
   });
 
-  it("keeps using the source url for image attachments", () => {
+  it("keeps using the thumbnail url for image attachments", () => {
     const media: MediaSlotValue = {
       attachment: new Attachment({
         id: "image-2",
@@ -43,7 +43,7 @@ describe("MediaSlot", () => {
 
     const markup = renderToStaticMarkup(<MediaSlot media={media} />);
 
-    expect(markup).toContain('src="blob:source"');
+    expect(markup).toContain('src="blob:thumb"');
     expect(markup).toContain("object-fit:cover");
   });
 

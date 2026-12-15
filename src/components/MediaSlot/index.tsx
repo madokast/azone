@@ -38,7 +38,7 @@ function MediaSlot({ media, onClick }: MediaSlotProps) {
       }}
     >
       <img
-        src={isImage ? media.attachment.sourceUrl : media.attachment.thumbnailUrl}
+        src={media.attachment.thumbnailUrl}
         alt=""
         draggable={false}
         style={{
