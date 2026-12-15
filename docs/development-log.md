@@ -18,3 +18,71 @@
 - Replaced styled-components UI with Ionic React components
 - Added Ionic side menu with push behavior and menu button
 - Added theme preference (light/dark/system) with menu selector
+
+# 2026-02-09
+- 改进 PWA 离线刷新，新增 toast 提示组件并调整其显示。
+
+# 2026-02-11
+- UI 从 Ionic React 切换为 Ant Design Mobile，不再使用 Ionic 侧边菜单。
+
+# 2026-02-16
+- 基础样式移入 index.html，新增主题 token 桥接与通用 toast 工具。
+
+# 2026-02-19
+- 新增 PostService、AttachmentService 及内存实现，帖子 ID 改为 YYYYMMDD-HHmmss-随机6位。
+- 实现路由、TabBar 与帖子/附件基础功能。
+
+# 2026-02-20
+- 首页、帖子与 Me 页面迭代，界面文本改为英文，主题切换生效。
+
+# 2026-02-22
+- 新增 AttachmentViewer，支持图片/视频预览与下载；发布功能抽成 Publish 组件并接入首页。
+- TabBar 支持滚动时自动隐藏。
+
+# 2026-02-24
+- 完善附件上传、持久化与 toast 提示；首页加入发布弹窗、附件选择与滚动隐藏发布按钮。
+
+# 2026-02-26
+- 移除 vite-plugin-singlefile，不再产出单文件构建；storage 目录重命名为 services。
+
+# 2026-03-07
+- 引入 ObjectStorage 抽象、S3 与内存实现、IndexedDB 缓存和前缀包装，新增加密包装与 S3 配置界面。
+- 路由改为懒加载。
+
+# 2026-03-15
+- 服务改为依赖注入，移除全局单例；设置中加入加密密码配置。
+
+# 2026-03-16
+- S3 上传前将数据转为 ArrayBuffer；支持清空 IndexedDB 缓存。
+
+# 2026-03-17
+- 新增 Mutex 与 MutexPostService，帖子读写操作串行化；修复首页加载与分页状态。
+
+# 2026-04-10
+- 发布支持图片压缩与文件大小显示；Me 页面支持导入/导出配置、清缓存与测试 S3 连接。
+- S3 初始化失败时回退到内存存储；更新 PWA 配置。
+
+# 2026-04-22
+- 帖子分页改为游标式 getLatestPosts/getPostsBefore，移除旧 getPosts 与内存缓存，按 yyyy/mm/dd 倒序遍历。
+
+# 2026-04-23
+- 明确附件 Blob URL 所有权并在组件卸载时释放；附件服务测试引入 ObjectURLProvider 抽象。
+
+# 2026-04-28
+- Me 表单改为受控组件，S3 配置延迟持久化；新增清缓存操作入口。
+
+# 2026-04-29
+- 新增 ZIP 归档导出（帖子、附件、manifest，schema v1）及 ZipBuilder 工具。
+
+# 2026-04-30
+- 新增 /media 附件网格与响应式 AppShell；完善 TabBar 自动隐藏与发布按钮布局。
+- 发布与图片压缩期间禁用操作；补充 S3 SDK 对象存储测试。
+
+# 2026-11-04
+- IndexedDB 目录列表缓存改为网络优先，网络失败时才回退缓存。
+
+# 2026-12-13
+- Media 网格中非图片附件显示文件图标，不再直接交给图片解码器。
+
+# 2026-12-15
+- 将 index.html 页面标题从 React Hello World 改为 Azone。
