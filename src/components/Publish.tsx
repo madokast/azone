@@ -5,7 +5,7 @@ import { UploadOutline, PictureOutline, PlayOutline, DeleteOutline, GiftOutline 
 import { CreatePostDto } from '../services/posts';
 import { Attachment as AttachmentDto } from '../services/attachments';
 import { isImageMimeType } from '../services/attachments';
-import AttachmentViewer from './AttachmentViewer';
+import MediaView from './MediaView';
 import { unknowFileIcon } from '../assets';
 import { readableSize } from '../tools/readable-size';
 import imageCompress from '../tools/image-compressor';
@@ -259,8 +259,13 @@ export default function Publish({ onPublish, onChange, isPublished, resetIsPubli
 
 
       {/* 图片预览 */}
-      <AttachmentViewer
-        attachments={attachments}
+      <MediaView
+        items={attachments.map((attachment) => ({
+          id: attachment.id,
+          mimeType: attachment.mimeType,
+          thumbnailUrl: attachment.thumbnailUrl,
+          sourceUrl: attachment.sourceUrl,
+        }))}
         visible={attachmentViewerVisible}
         currentIndex={attachmentCurrentIndex}
         onClose={() => setAttachmentViewerVisible(false)}

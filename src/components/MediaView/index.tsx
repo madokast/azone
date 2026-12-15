@@ -1,0 +1,107 @@
+import { useRef, useEffect } from 'react';
+import { ImageViewer, Button, AutoCenter } from 'antd-mobile';
+import { isImageMimeType, isVideoMimeType } from '../../services/attachments';
+import { MultiImageViewerRef } from 'antd-mobile';
+
+export type MediaViewItem = {
+  id: string;
+  mimeType: string;
+  thumbnailUrl: string;
+  sourceUrl: string;
+};
+
+interface MediaViewProps {
+  items: MediaViewItem[];
+  visible: boolean;
+  currentIndex: number;
+  onIndexChange?: (index: number) => void;
+  onClose?: () => void;
+  viewContainer?: HTMLElement;
+}
+
+export default function MediaView({
+  items,
+  visible,
+  currentIndex,
+  onIndexChange,
+  onClose,
+  viewContainer,
+}: MediaViewProps) {
+  const ref = useRef<MultiImageViewerRef>(null);
+  useEffect(() => {
+    ref.current?.swipeTo(currentIndex);
+  }, [visible, currentIndex]);
+
+  if (items.length === 0) return null;
+
+  const images = items.map(item =>
+    isImageMimeType(item.mimeType) ? item.sourceUrl : item.thumbnailUrl
+  );
+
+  const handleDownload = (index: number) => {
+    const item = items[index];
+    const link = document.createElement('a');
+    link.href = item.sourceUrl;
+    link.download = `attachment-${item.id}`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const renderFooter = (_ :string, index: number) => {
+    const item = items[index];
+
+    if (isImageMimeType(item.mimeType)) return null;
+
+    return (
+      <div style={{
+        marginBottom: 40
+      }}>
+      <AutoCenter>
+        <Button
+          color='primary'
+          fill='solid'
+          shape='rounded'
+          onClick={() => handleDownload(index)}
+        >
+          Download
+        </Button>
+      </AutoCenter>
+      </div>
+    );
+  };
+
+  const imageRender = (_: string, info: { index: number, ref: React.RefObject<HTMLDivElement> }) => {
+    const item = items[info.index];
+
+    if (isVideoMimeType(item.mimeType)) {
+      return (
+        <div style={{
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          width: '100%',
+          height: '100%'
+        }} ref={info.ref}>
+          <video muted width='100%' controls src={item.sourceUrl} />
+        </div>
+      );
+    }
+    // 图片使用默认渲染
+    return undefined;
+  };
+
+  return (
+    <ImageViewer.Multi
+      images={images}
+      visible={visible}
+      defaultIndex={currentIndex}
+      onIndexChange={onIndexChange}
+      imageRender={imageRender}
+      renderFooter={renderFooter}
+      onClose={onClose}
+      getContainer={viewContainer ?? null}
+      ref={ref}
+    />
+  );
+}
