@@ -1,7 +1,7 @@
 import { isImageMimeType, type Attachment, type AttachmentService } from './index';
 import { generateId } from '../identifier';
 import { unknowFileIcon } from '../../assets';
-import { MetaAttachment } from './schema';
+import type { AttachmentUpload, MetaAttachment } from './schema';
 import { ObjectStorage } from '../object-storage/interface';
 
 
@@ -49,7 +49,7 @@ export class StorageAttachmentService implements AttachmentService {
      * 读取 sourceUrl 内容写入持久化存储，不持有也不释放传入的 blob URL。
      * sourceUrl 的所有权归调用方，上传完成后由调用方自行 revoke。
      */
-    async uploadAttachment(attachment: Omit<Attachment, 'id'>): Promise<MetaAttachment> {
+    async uploadAttachment(attachment: AttachmentUpload): Promise<MetaAttachment> {
         const id = generateId();
         const path = this.getPath(id);
         const stream = await fetch(attachment.sourceUrl).then(res => res.body!);

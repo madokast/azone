@@ -2,7 +2,7 @@ import type { Attachment, AttachmentService } from './index';
 import { isImageMimeType } from './index';
 import { generateId } from '../identifier';
 import { unknowFileIcon } from '../../assets';
-import { MetaAttachment } from './schema';
+import type { AttachmentUpload, MetaAttachment } from './schema';
 
 interface StoredAttachment {
   mimeType: string;
@@ -84,7 +84,7 @@ export class MemoryAttachmentService implements AttachmentService {
     return Promise.resolve();
   }
 
-  async uploadAttachment(attachment: Omit<Attachment, 'id'>): Promise<MetaAttachment> {
+  async uploadAttachment(attachment: AttachmentUpload): Promise<MetaAttachment> {
     const id = generateId();
     // 将数据持久化为 Blob，调用方的 sourceUrl 所有权不转移
     const blob = await fetch(attachment.sourceUrl).then(res => res.blob());

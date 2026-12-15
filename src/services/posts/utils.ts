@@ -1,5 +1,5 @@
 import type { PostService } from './index';
-import { Attachment } from '../attachments';
+import type { AttachmentUpload } from '../attachments';
 
 /**
  * Generates a random string of specified length.
@@ -34,7 +34,7 @@ export async function createRandomPosts(
   maxContentSize: number = 256,
   attachmentRate: number = 0.5,
   maxAttachmentNumber: number = 9,
-  attachments: Omit<Attachment, 'id'>[] | null = null
+  attachments: AttachmentUpload[] | null = null
 ): Promise<void> {
   for (let i = 0; i < number; i++) {
     // Generate random content length between 1 and maxContentSize
@@ -50,7 +50,7 @@ export async function createRandomPosts(
           // Generate random image attachment if not found
           const isVideo = Math.random() > 0.8;
 
-          const randomAttachment: Omit<Attachment, 'id'> = {
+          const randomAttachment: AttachmentUpload = {
             mimeType: isVideo ? 'video/mp4' : 'image/jpeg',
             thumbnailUrl: `https://picsum.photos/seed/${j}/160/160`,
             sourceUrl: isVideo ?

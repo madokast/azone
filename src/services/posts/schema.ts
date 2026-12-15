@@ -1,5 +1,4 @@
-import { Attachment } from "../attachments";
-import { MetaAttachment } from "../attachments/schema";
+import type { AttachmentUpload, MetaAttachment } from "../attachments";
 
 export interface Post {
   id: string;
@@ -13,5 +12,5 @@ export interface Post {
 
 export interface CreatePostDto {
   content: string;
-  attachments?: Omit<Attachment, 'id'>[] | null;
+  attachments?: AttachmentUpload[] | null;
 }

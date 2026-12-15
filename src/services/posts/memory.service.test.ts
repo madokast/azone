@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { extractDate } from "../identifier";
 import { MemoryPostService } from "./memory.service";
 import { formatDate } from "./utils";
-import type { AttachmentService, Attachment, MetaAttachment } from "../attachments";
+import type { AttachmentService, Attachment, MetaAttachment, AttachmentUpload } from "../attachments";
 import { MemoryAttachmentService, type ObjectURLProvider } from "../attachments/memory.service";
 
 type TestNowState = {
@@ -21,7 +21,7 @@ function createMemoryPostServiceForTest(initialNow: Date = new Date()): {
 }
 
 class StubAttachmentService implements AttachmentService {
-  uploaded: Omit<Attachment, 'id'>[] = [];
+  uploaded: AttachmentUpload[] = [];
 
   getAttachment(_meta: MetaAttachment): Promise<Attachment> {
     throw new Error("Not implemented");
@@ -35,7 +35,7 @@ class StubAttachmentService implements AttachmentService {
     throw new Error("Not implemented");
   }
 
-  uploadAttachment(attachment: Omit<Attachment, 'id'>): Promise<MetaAttachment> {
+  uploadAttachment(attachment: AttachmentUpload): Promise<MetaAttachment> {
     this.uploaded.push(attachment);
     return Promise.resolve({
       id: `stub-${this.uploaded.length}`,
@@ -139,7 +139,7 @@ describe("MemoryPostService.createPost", () => {
   it("should use injected attachment service when creating posts with attachments", async () => {
     const attachmentService = new StubAttachmentService();
     const service = new MemoryPostService(() => new Date("2025-01-01T12:34:56"), attachmentService);
-    const attachment: Omit<Attachment, 'id'> = {
+    const attachment: AttachmentUpload = {
       mimeType: "image/png",
       sourceUrl: "blob:source",
       thumbnailUrl: "blob:thumbnail",

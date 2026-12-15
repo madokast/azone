@@ -23,6 +23,12 @@ export interface Attachment extends MetaAttachment {
   sourceUrl: string;
 }
 
+export type AttachmentUpload = {
+  mimeType: string;
+  thumbnailUrl: string;
+  sourceUrl: string;
+};
+
 export const Attachments = {
   dispose(attachment: Attachment) {
     URL.revokeObjectURL(attachment.thumbnailUrl);

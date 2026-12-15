@@ -1,4 +1,4 @@
-import type { Attachment, MetaAttachment } from './schema';
+import type { Attachment, AttachmentUpload, MetaAttachment } from './schema';
 
 /**
  * ## Blob URL 所有权约定（创建者负责释放）
@@ -19,5 +19,5 @@ export interface AttachmentService {
   getAttachment(meta: MetaAttachment): Promise<Attachment>;
   deleteAttachment(id: string): Promise<void>;
   getAttachments(metas: MetaAttachment[]): Promise<Attachment[]>;
-  uploadAttachment(attachment: Omit<Attachment, 'id'>): Promise<MetaAttachment>;
+  uploadAttachment(attachment: AttachmentUpload): Promise<MetaAttachment>;
 }

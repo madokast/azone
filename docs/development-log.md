@@ -88,3 +88,4 @@
 - 将 index.html 页面标题从 React Hello World 改为 Azone。
 - 用 useMemo 缓存 S3 存储链与服务实例，避免普通重渲染重复创建和附件重复加载。
 - 新增 pre-commit 钩子：存在代码改动但未新增 docs/development-log.md 时拒绝提交；npm install 时通过 prepare 自动启用 .githooks。
+- 将附件上传入参类型从 Omit<Attachment, 'id'> 抽为独立的 AttachmentUpload 类型。
