@@ -54,7 +54,7 @@ export class MemoryAttachmentService implements AttachmentService {
       path: `attachments/${meta.id}.dat`,
       sourceUrl,
       thumbnailUrl,
-    }));
+    }, (url) => this.url.revokeObjectURL(url)));
   }
 
   async getAttachments(metas: MetaAttachment[]): Promise<Attachment[]> {
@@ -71,10 +71,9 @@ export class MemoryAttachmentService implements AttachmentService {
     }
 
     if (rejected.length > 0) {
-      // Revoke all blob URLs already created to prevent leaks before throwing
+      // Dispose all attachments already created to prevent URL leaks before throwing
       for (const attachment of fulfilled) {
-        this.url.revokeObjectURL(attachment.sourceUrl);
-        this.url.revokeObjectURL(attachment.thumbnailUrl);
+        attachment.dispose();
       }
       throw rejected[0];
     }

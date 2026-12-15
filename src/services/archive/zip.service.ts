@@ -88,10 +88,7 @@ async function readArchiveAttachments(
         data,
       });
     } finally {
-      revokeBlobUrl(attachment.sourceUrl);
-      if (attachment.thumbnailUrl !== attachment.sourceUrl) {
-        revokeBlobUrl(attachment.thumbnailUrl);
-      }
+      attachment.dispose();
     }
   }
   return result;
@@ -129,8 +126,3 @@ function extensionFromMimeType(mimeType: string): string {
   }
 }
 
-function revokeBlobUrl(url: string): void {
-  if (url.startsWith("blob:")) {
-    URL.revokeObjectURL(url);
-  }
-}

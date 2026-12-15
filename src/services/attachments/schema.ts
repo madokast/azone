@@ -23,13 +23,19 @@ export class Attachment implements MetaAttachment {
   readonly path: string;
   readonly thumbnailUrl: string;
   sourceUrl: string;
+  private readonly revokeObjectURL: (url: string) => void;
 
-  constructor(init: MetaAttachment & { path: string; thumbnailUrl: string; sourceUrl: string }) {
+  constructor(
+    init: MetaAttachment & { path: string; thumbnailUrl: string; sourceUrl: string },
+    // 可由测试替身注入自定义实现；生产环境使用默认的 URL.revokeObjectURL
+    revokeObjectURL: (url: string) => void = (url) => URL.revokeObjectURL(url),
+  ) {
     this.id = init.id;
     this.mimeType = init.mimeType;
     this.path = init.path;
     this.thumbnailUrl = init.thumbnailUrl;
     this.sourceUrl = init.sourceUrl;
+    this.revokeObjectURL = revokeObjectURL;
   }
 
   async loadSource(): Promise<string> {
@@ -37,7 +43,7 @@ export class Attachment implements MetaAttachment {
   }
 
   dispose(): void {
-    URL.revokeObjectURL(this.thumbnailUrl);
-    if (this.sourceUrl) URL.revokeObjectURL(this.sourceUrl);
+    this.revokeObjectURL(this.thumbnailUrl);
+    if (this.sourceUrl) this.revokeObjectURL(this.sourceUrl);
   }
 }

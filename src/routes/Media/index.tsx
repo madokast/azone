@@ -31,11 +31,8 @@ function getInitialSlotCount() {
   return (visibleRows + 1) * gridColumns;
 }
 
-function revokeAttachmentUrls(media: MediaSlotValue) {
-  new Set([
-    media.attachment.sourceUrl,
-    media.attachment.thumbnailUrl,
-  ]).forEach((url) => URL.revokeObjectURL(url));
+function disposeAttachment(media: MediaSlotValue) {
+  media.attachment.dispose();
 }
 
 export default function Media({ postService, attachmentService }: MediaProps) {
@@ -109,7 +106,7 @@ export default function Media({ postService, attachmentService }: MediaProps) {
         };
 
         if (!isActiveRun(runId)) {
-          revokeAttachmentUrls(media);
+          disposeAttachment(media);
           return;
         }
 
@@ -199,7 +196,7 @@ export default function Media({ postService, attachmentService }: MediaProps) {
       disposedRef.current = true;
       pendingRefsRef.current = [];
       slotsRef.current.forEach((slot) => {
-        if (slot.media) revokeAttachmentUrls(slot.media);
+        if (slot.media) disposeAttachment(slot.media);
       });
     };
   }, [scanUntilSlotsFilled]);

@@ -92,3 +92,5 @@
 - 显式关联附件类型：AttachmentView 继承 MetaAttachment，AttachmentUpload 基于 MetaAttachment 去掉 id，Attachment 实现 AttachmentView。
 - 移除 AttachmentView 接口，展示组件直接使用 Attachment 类；Attachment 显式实现 MetaAttachment。
 - 将附件上传入参类型从 Omit<Attachment, 'id'> 抽为独立的 AttachmentUpload 类型。
+- 现有资源清理改为调用 Attachment.dispose()（Post、Media、归档导出及 MemoryAttachmentService），并为 Attachment 支持注入 revokeObjectURL 以适配测试用 ObjectURLProvider。
+- 为 Attachment 构造参数 revokeObjectURL 补充注释，说明其用于测试替身注入。
