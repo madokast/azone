@@ -2,16 +2,18 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import MediaSlot from ".";
 import type { MediaSlotValue } from "../../routes/Media/media-utils.ts";
+import { Attachment } from "../../services/attachments";
 
 describe("MediaSlot", () => {
   it("renders post content as a single-line image caption", () => {
     const media: MediaSlotValue = {
-      attachment: {
+      attachment: new Attachment({
         id: "image-1",
         mimeType: "image/png",
+        path: "attachments/image-1.dat",
         thumbnailUrl: "blob:thumb",
         sourceUrl: "blob:source",
-      },
+      }),
       postId: "post-1",
       postContent: "hello, world from a long post",
       createdAt: "2026-04-30T08:00:00.000Z",
@@ -27,12 +29,13 @@ describe("MediaSlot", () => {
 
   it("keeps using the source url for image attachments", () => {
     const media: MediaSlotValue = {
-      attachment: {
+      attachment: new Attachment({
         id: "image-2",
         mimeType: "image/jpeg",
+        path: "attachments/image-2.dat",
         thumbnailUrl: "blob:thumb",
         sourceUrl: "blob:source",
-      },
+      }),
       postId: "post-2",
       postContent: "a photo",
       createdAt: "2026-04-30T08:00:00.000Z",
@@ -46,12 +49,13 @@ describe("MediaSlot", () => {
 
   it("falls back to the attachment thumbnail for non-image attachments", () => {
     const media: MediaSlotValue = {
-      attachment: {
+      attachment: new Attachment({
         id: "file-1",
         mimeType: "application/pdf",
+        path: "attachments/file-1.dat",
         thumbnailUrl: "blob:thumb",
         sourceUrl: "blob:source",
-      },
+      }),
       postId: "post-3",
       postContent: "a pdf attachment",
       createdAt: "2026-04-30T08:00:00.000Z",

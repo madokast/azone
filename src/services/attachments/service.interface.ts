@@ -9,7 +9,7 @@ import type { Attachment, AttachmentUpload, MetaAttachment } from './schema';
  *
  * **getAttachment / getAttachments**：
  *   服务负责创建返回的 `Attachment` 中的 blob URL，并将所有权转交给调用方。
- *   调用方使用完毕后须调用 `Attachments.dispose(attachment)` 释放，
+ *   调用方使用完毕后须调用 `attachment.dispose()` 释放，
  *   服务不缓存已返回的 URL，无法代替调用方管理其生命周期。
  *
  * **deleteAttachment**：

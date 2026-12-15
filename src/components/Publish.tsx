@@ -74,7 +74,7 @@ export default function Publish({ onPublish, onChange, isPublished, resetIsPubli
               sourceUrl: compressedUrl,
               thumbnailUrl: compressedUrl,
               size: compressedFile.size,
-            };
+            } as Attachment;
           }
           return attachment;
         })

@@ -6,6 +6,7 @@ import {
   type MediaSlotValue,
 } from "./media-utils.ts";
 import type { Post } from "../../services/posts";
+import { Attachment } from "../../services/attachments";
 
 describe("media utils", () => {
   it("extracts all attachments with their post context", () => {
@@ -45,12 +46,13 @@ describe("media utils", () => {
   it("sets media into the first empty slot while preserving grid length", () => {
     const slots = createEmptyMediaSlots(3);
     const media: MediaSlotValue = {
-      attachment: {
+      attachment: new Attachment({
         id: "image-1",
         mimeType: "image/png",
+        path: "attachments/image-1.dat",
         thumbnailUrl: "blob:thumb",
         sourceUrl: "blob:source",
-      },
+      }),
       postId: "post-1",
       postContent: "hello",
       createdAt: "2026-04-30T08:00:00.000Z",

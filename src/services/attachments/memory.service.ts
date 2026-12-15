@@ -1,8 +1,8 @@
-import type { Attachment, AttachmentService } from './index';
-import { isImageMimeType } from './index';
+import { isImageMimeType } from './utils';
+import type { AttachmentService } from './service.interface';
+import { Attachment, type AttachmentUpload, type MetaAttachment } from './schema';
 import { generateId } from '../identifier';
 import { unknowFileIcon } from '../../assets';
-import type { AttachmentUpload, MetaAttachment } from './schema';
 
 interface StoredAttachment {
   mimeType: string;
@@ -27,7 +27,7 @@ export interface ObjectURLProvider {
  * 内部以 Blob 对象存储附件数据，不持有任何 blob URL，与接口约定一致：
  * - **uploadAttachment**：fetch sourceUrl 拿到 Blob 存入 Map，不持有也不释放调用方的 URL。
  * - **getAttachment**：每次调用从 Blob 创建新的 blob URL，所有权转交调用方，
- *   调用方使用完毕后须调用 Attachments.dispose(attachment) 释放。
+ *   调用方使用完毕后须调用 attachment.dispose() 释放。
  * - **deleteAttachment**：直接移除 Map 条目，Blob 内存由 GC 回收，无需 revoke URL。
  */
 export class MemoryAttachmentService implements AttachmentService {
@@ -48,7 +48,13 @@ export class MemoryAttachmentService implements AttachmentService {
     const thumbnailUrl = isImageMimeType(stored.mimeType)
       ? this.url.createObjectURL(stored.blob)
       : unknowFileIcon;
-    return Promise.resolve({ id: meta.id, mimeType: stored.mimeType, sourceUrl, thumbnailUrl });
+    return Promise.resolve(new Attachment({
+      id: meta.id,
+      mimeType: stored.mimeType,
+      path: `attachments/${meta.id}.dat`,
+      sourceUrl,
+      thumbnailUrl,
+    }));
   }
 
   async getAttachments(metas: MetaAttachment[]): Promise<Attachment[]> {
@@ -93,5 +99,3 @@ export class MemoryAttachmentService implements AttachmentService {
   }
 
 }
-
-

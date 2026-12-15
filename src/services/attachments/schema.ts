@@ -1,26 +1,14 @@
 export interface MetaAttachment {
-    /**
+  /**
    * Unique identifier for the attachment
    */
   id: string;
-  
+
   /**
    * MIME type of the attachment
    * Example: "image/jpeg", "application/pdf"
    */
   mimeType: string;
-}
-
-export interface Attachment extends MetaAttachment {
-  /**
-   * URL to the thumbnail version of the attachment
-   */
-  thumbnailUrl: string;
-  
-  /**
-   * URL to the original source of the attachment
-   */
-  sourceUrl: string;
 }
 
 export type AttachmentUpload = {
@@ -29,10 +17,27 @@ export type AttachmentUpload = {
   sourceUrl: string;
 };
 
-export const Attachments = {
-  dispose(attachment: Attachment) {
-    URL.revokeObjectURL(attachment.thumbnailUrl);
-    URL.revokeObjectURL(attachment.sourceUrl);
+export class Attachment implements MetaAttachment {
+  readonly id: string;
+  readonly mimeType: string;
+  readonly path: string;
+  readonly thumbnailUrl: string;
+  sourceUrl: string;
+
+  constructor(init: MetaAttachment & { path: string; thumbnailUrl: string; sourceUrl: string }) {
+    this.id = init.id;
+    this.mimeType = init.mimeType;
+    this.path = init.path;
+    this.thumbnailUrl = init.thumbnailUrl;
+    this.sourceUrl = init.sourceUrl;
+  }
+
+  async loadSource(): Promise<string> {
+    return this.sourceUrl;
+  }
+
+  dispose(): void {
+    URL.revokeObjectURL(this.thumbnailUrl);
+    if (this.sourceUrl) URL.revokeObjectURL(this.sourceUrl);
   }
 }
-

@@ -2,7 +2,7 @@ import { type Post as PostType } from '../services/posts';
 import { useEffect, useState } from 'react';
 
 import { Button, Image, Space } from 'antd-mobile';
-import { Attachment, AttachmentService, isImageMimeType } from '../services/attachments';
+import { isImageMimeType, type Attachment, type AttachmentService } from '../services/attachments';
 import AttachmentViewer from './AttachmentViewer';
 import { showToast } from './toast';
 import { unknowFileIcon, unknowPicIcon } from '../assets';
