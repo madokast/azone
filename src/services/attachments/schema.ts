@@ -17,33 +17,56 @@ export type AttachmentUpload = {
   sourceUrl: string;
 };
 
+export interface AttachmentStorage {
+  get(path: string): Promise<ReadableStream<Uint8Array<ArrayBuffer>>>;
+}
+
+export interface AttachmentURLProvider {
+  createObjectURL(blob: Blob): string;
+  revokeObjectURL(url: string): void;
+}
+
 export class Attachment implements MetaAttachment {
   readonly id: string;
   readonly mimeType: string;
   readonly path: string;
   readonly thumbnailUrl: string;
   sourceUrl: string;
-  private readonly revokeObjectURL: (url: string) => void;
+  private readonly storage: AttachmentStorage;
+  private readonly url: AttachmentURLProvider;
 
   constructor(
-    init: MetaAttachment & { path: string; thumbnailUrl: string; sourceUrl: string },
-    // 可由测试替身注入自定义实现；生产环境使用默认的 URL.revokeObjectURL
-    revokeObjectURL: (url: string) => void = (url) => URL.revokeObjectURL(url),
+    init: MetaAttachment & {
+      path: string;
+      thumbnailUrl: string;
+      sourceUrl: string;
+      storage: AttachmentStorage;
+    },
+    url: AttachmentURLProvider = {
+      createObjectURL: (blob) => URL.createObjectURL(blob),
+      revokeObjectURL: (url) => URL.revokeObjectURL(url),
+    },
   ) {
     this.id = init.id;
     this.mimeType = init.mimeType;
     this.path = init.path;
     this.thumbnailUrl = init.thumbnailUrl;
     this.sourceUrl = init.sourceUrl;
-    this.revokeObjectURL = revokeObjectURL;
+    this.storage = init.storage;
+    this.url = url;
   }
 
+  /**
+   * 每次调用都会重新读取存储并返回一个新的 sourceUrl，调用方负责释放。
+   */
   async loadSource(): Promise<string> {
-    return this.sourceUrl;
+    const stream = await this.storage.get(this.path);
+    const blob = await new Response(stream).blob();
+    return this.url.createObjectURL(blob);
   }
 
   dispose(): void {
-    this.revokeObjectURL(this.thumbnailUrl);
-    if (this.sourceUrl) this.revokeObjectURL(this.sourceUrl);
+    this.url.revokeObjectURL(this.thumbnailUrl);
+    this.url.revokeObjectURL(this.sourceUrl);
   }
 }

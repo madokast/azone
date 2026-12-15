@@ -1,4 +1,4 @@
-import { isImageMimeType } from './utils';
+import { attachmentIdToPath, isImageMimeType } from './utils';
 import type { AttachmentService } from './service.interface';
 import { Attachment, type AttachmentUpload, type MetaAttachment } from './schema';
 import { generateId } from '../identifier';
@@ -15,17 +15,13 @@ export class StorageAttachmentService implements AttachmentService {
         this.objectStorage = objectStorage;
     }
 
-    private getPath(id: string) {
-        return `${this.rootDir}/${id}.dat`;
-    }
-
     /**
      * 从持久化存储读取数据并创建新的 blob URL，所有权转交给调用方。
      * 调用方使用完毕后须调用 attachment.dispose() 释放，
      * 本服务不缓存返回的 URL，无法代为管理其生命周期。
      */
     async getAttachment(meta: MetaAttachment): Promise<Attachment> {
-        const path = this.getPath(meta.id);
+        const path = attachmentIdToPath(meta.id, this.rootDir);
         const stream = await this.objectStorage.get(path);
         const blob = await new Response(stream).blob();
         const sourceUrl = URL.createObjectURL(blob);
@@ -38,6 +34,7 @@ export class StorageAttachmentService implements AttachmentService {
             path,
             thumbnailUrl,
             sourceUrl,
+            storage: this.objectStorage,
         });
     }
 
@@ -46,7 +43,7 @@ export class StorageAttachmentService implements AttachmentService {
     }
 
     async deleteAttachment(id: string): Promise<void> {
-        const path = this.getPath(id);
+        const path = attachmentIdToPath(id, this.rootDir);
         await this.objectStorage.delete(path);
     }
 
@@ -56,7 +53,7 @@ export class StorageAttachmentService implements AttachmentService {
      */
     async uploadAttachment(attachment: AttachmentUpload): Promise<MetaAttachment> {
         const id = generateId();
-        const path = this.getPath(id);
+        const path = attachmentIdToPath(id, this.rootDir);
         const stream = await fetch(attachment.sourceUrl).then(res => res.body!);
         await this.objectStorage.put(path, stream);
         return {

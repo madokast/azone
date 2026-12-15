@@ -52,6 +52,7 @@ describe("media utils", () => {
         path: "attachments/image-1.dat",
         thumbnailUrl: "blob:thumb",
         sourceUrl: "blob:source",
+        storage: { get: async () => { throw new Error("not used in test"); } },
       }),
       postId: "post-1",
       postContent: "hello",

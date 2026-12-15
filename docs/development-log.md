@@ -98,3 +98,4 @@
 - Media 网格展示改用 thumbnailUrl，图片不再读取 sourceUrl。
 - 归档导出改为通过 Attachment.loadSource() 按需加载附件，使用后释放 sourceUrl，并调用 dispose() 释放缩略图。
 - Post 改为用已加载附件 id 判断附件是否可点击，不再依赖 sourceUrl 的占位值。
+- Attachment 懒加载改为注入 storage 并通过 path 调用 storage.get(path)，移除外部预绑定的 loadSourceUrl 闭包；URL 创建与释放统一通过可注入的 AttachmentURLProvider。

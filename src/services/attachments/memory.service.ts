@@ -1,6 +1,6 @@
-import { isImageMimeType } from './utils';
+import { attachmentIdToPath, attachmentPathToId, isImageMimeType } from './utils';
 import type { AttachmentService } from './service.interface';
-import { Attachment, type AttachmentUpload, type MetaAttachment } from './schema';
+import { Attachment, type AttachmentStorage, type AttachmentUpload, type MetaAttachment } from './schema';
 import { generateId } from '../identifier';
 import { unknowFileIcon } from '../../assets';
 
@@ -34,6 +34,16 @@ export class MemoryAttachmentService implements AttachmentService {
   // 存储 Blob 对象而非 blob URL，getAttachment 按需创建新 URL 并转交调用方
   private attachments = new Map<string, StoredAttachment>();
   private readonly url: ObjectURLProvider;
+  private readonly storage: AttachmentStorage = {
+    get: async (path: string) => {
+      const id = attachmentPathToId(path);
+      const stored = this.attachments.get(id);
+      if (!stored) {
+        throw new Error(`Attachment with ID ${id} not found`);
+      }
+      return stored.blob.stream() as ReadableStream<Uint8Array<ArrayBuffer>>;
+    },
+  };
 
   constructor(url: ObjectURLProvider = URL) {
     this.url = url;
@@ -51,10 +61,11 @@ export class MemoryAttachmentService implements AttachmentService {
     return Promise.resolve(new Attachment({
       id: meta.id,
       mimeType: stored.mimeType,
-      path: `attachments/${meta.id}.dat`,
+      path: attachmentIdToPath(meta.id),
       sourceUrl,
       thumbnailUrl,
-    }, (url) => this.url.revokeObjectURL(url)));
+      storage: this.storage,
+    }, this.url));
   }
 
   async getAttachments(metas: MetaAttachment[]): Promise<Attachment[]> {

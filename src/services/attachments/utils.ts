@@ -15,3 +15,18 @@ export function isImageMimeType(mimeType: string): boolean {
 export function isVideoMimeType(mimeType: string): boolean {
   return mimeType.startsWith('video/');
 }
+
+const DEFAULT_ATTACHMENT_ROOT_DIR = "attachments";
+const ATTACHMENT_FILE_EXTENSION = ".dat";
+
+export function attachmentIdToPath(id: string, rootDir: string = DEFAULT_ATTACHMENT_ROOT_DIR): string {
+  return `${rootDir}/${id}${ATTACHMENT_FILE_EXTENSION}`;
+}
+
+export function attachmentPathToId(path: string, rootDir: string = DEFAULT_ATTACHMENT_ROOT_DIR): string {
+  const prefix = `${rootDir}/`;
+  if (!path.startsWith(prefix) || !path.endsWith(ATTACHMENT_FILE_EXTENSION)) {
+    throw new Error(`Invalid attachment path: ${path}`);
+  }
+  return path.slice(prefix.length, -ATTACHMENT_FILE_EXTENSION.length);
+}
