@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   getConfig,
   incrementOpenCount,
@@ -92,32 +92,35 @@ export default function App() {
   }, [theme]);
 
 
-  let objectStorage: ObjectStorage;
+  const { cacheStorage, attachmentService, postService } = useMemo(() => {
+    let objectStorage: ObjectStorage;
 
-  try {
-    objectStorage = createS3ObjectStorage(s3Config);
-    objectStorage = new PrefixObjectStorage(s3Config.workDir, objectStorage);
-  } catch (error) {
-    showToast(`S3 Conn Err. Use Memory Storage`);
-    objectStorage = new MemoryObjectStorage();
-  }
-  if (encryptConfig.password && encryptConfig.password.length > 0) {
-    const crypto = new SimpleCrypto(encryptConfig.password);
-    objectStorage = new CryptoObjectStorage(crypto, objectStorage);
-  }
-  const cacheStorage = new IndexDBObjectStorage(s3Config.workDir, objectStorage);
-  objectStorage = cacheStorage;
+    try {
+      objectStorage = createS3ObjectStorage(s3Config);
+      objectStorage = new PrefixObjectStorage(s3Config.workDir, objectStorage);
+    } catch (error) {
+      showToast(`S3 Conn Err. Use Memory Storage`);
+      objectStorage = new MemoryObjectStorage();
+    }
+    if (encryptConfig.password && encryptConfig.password.length > 0) {
+      const crypto = new SimpleCrypto(encryptConfig.password);
+      objectStorage = new CryptoObjectStorage(crypto, objectStorage);
+    }
+    const cacheStorage = new IndexDBObjectStorage(s3Config.workDir, objectStorage);
+    objectStorage = cacheStorage;
+
+    const attachmentService = new StorageAttachmentService("attachments", objectStorage);
+    const postService = new MutexPostService(
+      new StoragePostService("posts", objectStorage, attachmentService)
+    );
+
+    return { cacheStorage, attachmentService, postService };
+  }, [s3Config, encryptConfig]);
 
   const setS3Config = async (next: S3Config) => {
     await cacheStorage.clearAll();
     setS3Config0(next);
   }
-  
-  const attachmentService = new StorageAttachmentService("attachments", objectStorage);
-
-  const postService = new MutexPostService(
-    new StoragePostService("posts", objectStorage, attachmentService)
-  );
 
   const onExport = async () => {
     const { ZipArchiveService } = await import("./services/archive/zip.service");

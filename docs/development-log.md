@@ -86,3 +86,4 @@
 
 # 2026-12-15
 - 将 index.html 页面标题从 React Hello World 改为 Azone。
+- 用 useMemo 缓存 S3 存储链与服务实例，避免普通重渲染重复创建和附件重复加载。
