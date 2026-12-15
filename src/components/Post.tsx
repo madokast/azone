@@ -1,5 +1,5 @@
 import { type Post as PostType } from '../services/posts';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { Button, Image, Space } from 'antd-mobile';
 import { isImageMimeType, type Attachment, type AttachmentService } from '../services/attachments';
@@ -13,8 +13,6 @@ interface PostProps {
   attachmentService: AttachmentService;
 }
 
-const attachmentLoadingFlag = "loading";
-
 export default function Post({ post, imageSize = "90px", attachmentService }: PostProps) {
 
   // 控制内容和附件的显示/折叠
@@ -22,6 +20,7 @@ export default function Post({ post, imageSize = "90px", attachmentService }: Po
   const collapseAttachmentSize = 3;
   const [expanded, setExpanded] = useState(false);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const loadedIdsRef = useRef(new Set<string>());
 
 useEffect(() => {
   if (!post.attachments || post.attachments.length === 0) return;
@@ -30,11 +29,11 @@ useEffect(() => {
   let cancelled = false;
   // 收集本轮 effect 已加载的附件，供 cleanup 统一调用 dispose() 释放
   const loadedAttachments: Attachment[] = [];
+  loadedIdsRef.current = new Set();
 
   // 构造初始附件
   const initial = post.attachments.map(attachment => ({
     ...attachment,
-    sourceUrl: attachmentLoadingFlag,
     thumbnailUrl: isImageMimeType(attachment.mimeType)
       ? unknowPicIcon
       : unknowFileIcon,
@@ -51,6 +50,7 @@ useEffect(() => {
         return;
       }
       loadedAttachments.push(loaded);
+      loadedIdsRef.current.add(loaded.id);
       setAttachments(prev =>
         prev.map((att, i) => i === index ? loaded : att)
       );
@@ -59,6 +59,7 @@ useEffect(() => {
 
   return () => {
     cancelled = true; // 告知飞行中的 Promise 本轮 effect 已作废
+    loadedIdsRef.current.clear();
     loadedAttachments.forEach(attachment => attachment.dispose()); // 释放已加载的附件资源
     setAttachments([]); // 清空旧附件，避免依赖变更时短暂展示过期数据
   };
@@ -96,7 +97,7 @@ useEffect(() => {
               height={imageSize}
               fit='cover'
               onClick={() => {
-                if (attachment.sourceUrl !== attachmentLoadingFlag) {
+                if (loadedIdsRef.current.has(attachment.id)) {
                   setCurrentIndex(index);
                   setAttachmentViewerVisible(true);
                 }

@@ -97,3 +97,4 @@
 - Media 槽位点击定位从比较 sourceUrl 改为比较 attachment.id。
 - Media 网格展示改用 thumbnailUrl，图片不再读取 sourceUrl。
 - 归档导出改为通过 Attachment.loadSource() 按需加载附件，使用后释放 sourceUrl，并调用 dispose() 释放缩略图。
+- Post 改为用已加载附件 id 判断附件是否可点击，不再依赖 sourceUrl 的占位值。
