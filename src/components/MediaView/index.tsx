@@ -1,4 +1,5 @@
 import { useRef, useEffect } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { ImageViewer, Button, AutoCenter } from 'antd-mobile';
 import { isImageMimeType, isVideoMimeType } from '../../services/attachments';
 import { MultiImageViewerRef } from 'antd-mobile';
@@ -9,6 +10,32 @@ export type MediaViewItem = {
   thumbnailUrl: string;
   sourceUrl: string;
 };
+
+export type MediaRenderer = {
+  match: (mimeType: string) => boolean;
+  render: (props: {
+    item: MediaViewItem;
+    sourceUrl: string;
+    ref: RefObject<HTMLDivElement>;
+  }) => ReactNode;
+};
+
+const mediaRenderers: MediaRenderer[] = [
+  {
+    match: isVideoMimeType,
+    render: ({ sourceUrl, ref }) => (
+      <div style={{
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        width: '100%',
+        height: '100%'
+      }} ref={ref}>
+        <video muted width='100%' controls src={sourceUrl} />
+      </div>
+    ),
+  },
+];
 
 interface MediaViewProps {
   items: MediaViewItem[];
@@ -71,24 +98,11 @@ export default function MediaView({
     );
   };
 
-  const imageRender = (_: string, info: { index: number, ref: React.RefObject<HTMLDivElement> }) => {
+  const imageRender = (_: string, info: { index: number, ref: RefObject<HTMLDivElement> }) => {
     const item = items[info.index];
-
-    if (isVideoMimeType(item.mimeType)) {
-      return (
-        <div style={{
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          width: '100%',
-          height: '100%'
-        }} ref={info.ref}>
-          <video muted width='100%' controls src={item.sourceUrl} />
-        </div>
-      );
-    }
-    // 图片使用默认渲染
-    return undefined;
+    const renderer = mediaRenderers.find(r => r.match(item.mimeType));
+    if (!renderer) return undefined;
+    return renderer.render({ item, sourceUrl: item.sourceUrl, ref: info.ref });
   };
 
   return (

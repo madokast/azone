@@ -100,3 +100,4 @@
 - Post 改为用已加载附件 id 判断附件是否可点击，不再依赖 sourceUrl 的占位值。
 - Attachment 懒加载改为注入 storage 并通过 path 调用 storage.get(path)，移除外部预绑定的 loadSourceUrl 闭包；URL 创建与释放统一通过可注入的 AttachmentURLProvider。
 - 提取纯展示组件 MediaView（基于 ImageViewer.Multi），AttachmentViewer 与 Publish 改用 MediaView。
+- 提取 MediaView 内部的 MediaRenderer 注册表与默认视频渲染器，按 mimeType 选择渲染器；现有展示行为不变。
