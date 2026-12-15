@@ -1,0 +1,29 @@
+#!/bin/sh
+# 代码变更提交前，要求同步更新 docs/development-log.md。
+
+code_changes="$(
+  git diff --cached --name-only --diff-filter=ACMRD -- \
+    'src/' 'public/' 'index.html' \
+    'package.json' 'package-lock.json' \
+    'vite.config.ts' 'vite.config.js' 'vite.config.d.ts' \
+    'tsconfig.json' 'tsconfig.node.json' '.githooks/'
+)"
+
+if [ -z "$code_changes" ]; then
+  exit 0
+fi
+
+log_added="$(
+  git diff --cached --unified=0 -- docs/development-log.md |
+    grep -E '^\+[^+]'
+)"
+
+if [ -z "$log_added" ]; then
+  echo "提交被拒绝：检测到代码改动，但 docs/development-log.md 没有新增内容。" >&2
+  echo "请在 docs/development-log.md 追记本次改动说明后再提交。" >&2
+  echo "本次涉及的代码文件：" >&2
+  echo "$code_changes" | sed 's/^/  /' >&2
+  exit 1
+fi
+
+exit 0
