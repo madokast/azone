@@ -94,3 +94,4 @@
 - 将附件上传入参类型从 Omit<Attachment, 'id'> 抽为独立的 AttachmentUpload 类型。
 - 现有资源清理改为调用 Attachment.dispose()（Post、Media、归档导出及 MemoryAttachmentService），并为 Attachment 支持注入 revokeObjectURL 以适配测试用 ObjectURLProvider。
 - 为 Attachment 构造参数 revokeObjectURL 补充注释，说明其用于测试替身注入。
+- Media 槽位点击定位从比较 sourceUrl 改为比较 attachment.id。

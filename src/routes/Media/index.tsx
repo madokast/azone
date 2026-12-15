@@ -208,7 +208,7 @@ export default function Media({ postService, attachmentService }: MediaProps) {
 
   const handleSlotClick = (media: MediaSlotValue) => {
     const index = loadedMedia.findIndex(
-      (item) => item.attachment.sourceUrl === media.attachment.sourceUrl
+      (item) => item.attachment.id === media.attachment.id
     );
     if (index === -1) return;
 
