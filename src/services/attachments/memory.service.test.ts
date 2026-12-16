@@ -232,4 +232,32 @@ describe("MemoryAttachmentService", () => {
     provider.revokeObjectURL(attachment.thumbnailUrl);
     expect(aliveUrls()).toEqual([]);
   });
+
+  it("createAttachment returns a lazy handle without creating URLs", async () => {
+    const { provider, resolveBlob, aliveUrls, totalCreated } = createTrackedURLProvider();
+    const service = new MemoryAttachmentService(provider);
+    const bytes = new Uint8Array([2, 4, 6, 8]);
+    const meta = await service.uploadAttachment({
+      mimeType: "image/png",
+      sourceUrl: bytesToDataURL(bytes, "image/png"),
+      thumbnailUrl: bytesToDataURL(bytes, "image/png"),
+    });
+
+    const createdBefore = totalCreated();
+    const attachment = service.createAttachment(meta);
+
+    expect(attachment.id).toBe(meta.id);
+    expect(attachment.mimeType).toBe(meta.mimeType);
+    expect(totalCreated()).toBe(createdBefore);
+
+    const thumbnail = await attachment.loadThumbnail();
+    const source = await attachment.loadSource();
+    expect(totalCreated()).toBe(createdBefore + 2);
+    expectBytesEqual(await blobBytes(resolveBlob(thumbnail.url)!), bytes);
+    expectBytesEqual(await blobBytes(resolveBlob(source.url)!), bytes);
+
+    thumbnail.release();
+    source.release();
+    expect(aliveUrls()).toEqual([]);
+  });
 });

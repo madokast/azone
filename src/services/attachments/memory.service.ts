@@ -2,7 +2,7 @@ import { attachmentIdToPath, attachmentPathToId, isImageMimeType } from './utils
 import type { AttachmentService } from './service.interface';
 import { Attachment, type AttachmentStorage, type AttachmentUpload, type MetaAttachment } from './schema';
 import { generateId } from '../identifier';
-import { unknowFileIcon } from '../../assets';
+import { unknowFileIcon, unknowPicIcon } from '../../assets';
 
 interface StoredAttachment {
   mimeType: string;
@@ -49,6 +49,22 @@ export class MemoryAttachmentService implements AttachmentService {
     this.url = url;
   }
 
+  /**
+   * 同步创建懒加载句柄：不读存储、不创建 URL；旧字段仅放占位图标。
+   * 新调用方通过 loadThumbnail()/loadSource() 按需加载并 release()。
+   */
+  createAttachment(meta: MetaAttachment): Attachment {
+    return new Attachment({
+      id: meta.id,
+      mimeType: meta.mimeType,
+      path: attachmentIdToPath(meta.id),
+      thumbnailUrl: isImageMimeType(meta.mimeType) ? unknowPicIcon : unknowFileIcon,
+      sourceUrl: '',
+      storage: this.storage,
+    }, this.url);
+  }
+
+  /** 迁移期旧接口，调用方迁移到 createAttachment() 后立即删除。 */
   getAttachment(meta: MetaAttachment): Promise<Attachment> {
     const stored = this.attachments.get(meta.id);
     if (!stored) {
@@ -68,6 +84,7 @@ export class MemoryAttachmentService implements AttachmentService {
     }, this.url));
   }
 
+  /** 迁移期旧接口，调用方迁移到 createAttachment() 后立即删除。 */
   async getAttachments(metas: MetaAttachment[]): Promise<Attachment[]> {
     const results = await Promise.allSettled(metas.map(m => this.getAttachment(m)));
 

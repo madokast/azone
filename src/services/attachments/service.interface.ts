@@ -16,8 +16,10 @@ import type { Attachment, AttachmentUpload, MetaAttachment } from './schema';
  *   删除持久化数据，不负责释放调用方持有的 blob URL（调用方自行 dispose）。
  */
 export interface AttachmentService {
+  /** 迁移期旧接口，调用方迁移到 createAttachment() 后立即删除。 */
   getAttachment(meta: MetaAttachment): Promise<Attachment>;
   deleteAttachment(id: string): Promise<void>;
+  /** 迁移期旧接口，调用方迁移到 createAttachment() 后立即删除。 */
   getAttachments(metas: MetaAttachment[]): Promise<Attachment[]>;
   uploadAttachment(attachment: AttachmentUpload): Promise<MetaAttachment>;
 }
