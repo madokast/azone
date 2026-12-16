@@ -159,4 +159,66 @@ describe("ZipArchiveService.exportPosts", () => {
     expectBytesEqual(attachmentFile!.data, attachmentBytes);
     expect(Array.from(attachmentFile!.data)).not.toEqual(Array.from(thumbnailBytes));
   });
+
+  it("should skip attachments that fail to load and record them in failed-attachments.txt", async () => {
+    const { provider } = createTrackedURLProvider();
+    const attachmentService = new MemoryAttachmentService(provider);
+    let now = new Date("2025-01-01T12:34:56");
+    const postService = new MemoryPostService(() => now, attachmentService);
+    const missingBytes = new Uint8Array([1, 2]);
+    const goodBytes = new Uint8Array([3, 4]);
+
+    await postService.createPost({
+      content: "post with missing attachment",
+      attachments: [{
+        mimeType: "image/png",
+        sourceUrl: bytesToDataURL(missingBytes, "image/png"),
+        thumbnailUrl: bytesToDataURL(missingBytes, "image/png"),
+      }],
+    });
+    now = new Date("2025-01-01T12:34:57");
+    await postService.createPost({
+      content: "post with good attachment",
+      attachments: [{
+        mimeType: "image/png",
+        sourceUrl: bytesToDataURL(goodBytes, "image/png"),
+        thumbnailUrl: bytesToDataURL(goodBytes, "image/png"),
+      }],
+    });
+
+    const posts = await postService.getLatestPosts(10);
+    const missingPost = posts.find(post => post.content === "post with missing attachment")!;
+    const goodPost = posts.find(post => post.content === "post with good attachment")!;
+    const missingMeta = missingPost.attachments![0];
+    const goodMeta = goodPost.attachments![0];
+    await attachmentService.deleteAttachment(missingMeta.id);
+
+    const archiveService = new ZipArchiveService();
+    const archive = await archiveService.exportPosts(postService, attachmentService);
+    const files = await unzipFiles(archive);
+    const manifest = decodeJsonFile<ArchiveManifest>(files, ARCHIVE_MANIFEST_FILE);
+
+    expect(manifest.attachments).toEqual([{
+      id: goodMeta.id,
+      mimeType: "image/png",
+      path: `${goodMeta.id}.png`,
+      size: goodBytes.length,
+      sha256: expect.any(String),
+    }]);
+
+    expect(files.map(file => file.path).sort()).toEqual([
+      `${ARCHIVE_ATTACHMENTS_DIR}/${goodMeta.id}.png`,
+      "failed-attachments.txt",
+      ARCHIVE_MANIFEST_FILE,
+      ARCHIVE_POSTS_FILE,
+    ].sort());
+
+    const failedFile = files.find(file => file.path === "failed-attachments.txt");
+    expect(failedFile).toBeDefined();
+    const failedText = new TextDecoder().decode(failedFile!.data);
+    expect(failedText).toContain("Failed attachments (1):");
+    expect(failedText).toContain(missingMeta.id);
+    expect(failedText).toContain("image/png");
+    expect(failedText).toContain("not found");
+  });
 });

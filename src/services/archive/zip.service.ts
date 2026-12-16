@@ -1,5 +1,5 @@
 import type { ArchiveService, ExportPostsOptions } from "./service.interface";
-import type { AttachmentService, MetaAttachment } from "../attachments";
+import type { AttachmentService, AttachmentUrl, MetaAttachment } from "../attachments";
 import type { Post, PostService } from "../posts";
 import { ZipBuilder } from "../../tools/zip";
 import { ARCHIVE_MANIFEST_FILE } from "./schema";
@@ -11,6 +11,18 @@ import {
   type ArchiveManifest,
   type ArchivePostEntry,
 } from "./schema.v1";
+
+const ARCHIVE_FAILED_ATTACHMENTS_FILE = "failed-attachments.txt";
+
+interface ReadArchiveAttachmentResult {
+  entry: ArchiveAttachmentEntry;
+  /** 成功时写入的附件内容；与 error 互斥。 */
+  data?: Uint8Array;
+  /** 加载失败时的错误；与 data 互斥。 */
+  error?: unknown;
+}
+
+type ReadArchiveAttachmentsResult = ReadArchiveAttachmentResult[];
 
 export class ZipArchiveService implements ArchiveService {
   async exportPosts(
@@ -27,20 +39,27 @@ export class ZipArchiveService implements ArchiveService {
       attachments: post.attachments ?? [],
     }));
     const attachmentMetas = collectAttachmentMetas(archivePosts);
-    const attachments = await readArchiveAttachments(attachmentService, attachmentMetas);
+    const attachmentResults = await readArchiveAttachments(attachmentService, attachmentMetas);
     const manifest: ArchiveManifest = {
       schemaVersion: ARCHIVE_SCHEMA_VERSION,
       exportedAt: new Date().toISOString(),
       postsFile: ARCHIVE_POSTS_FILE,
       attachmentsDir: ARCHIVE_ATTACHMENTS_DIR,
       postCount: archivePosts.length,
-      attachments: attachments.map(attachment => attachment.entry),
+      attachments: attachmentResults
+        .filter(attachment => attachment.data !== undefined)
+        .map(attachment => attachment.entry),
     };
 
     const zip = new ZipBuilder();
     zip.add(ARCHIVE_MANIFEST_FILE, JSON.stringify(manifest, null, 2));
     zip.add(ARCHIVE_POSTS_FILE, JSON.stringify(archivePosts, null, 2));
-    for (const attachment of attachments) {
+    const failedAttachments = attachmentResults.filter(attachment => attachment.error !== undefined);
+    if (failedAttachments.length > 0) {
+      zip.add(ARCHIVE_FAILED_ATTACHMENTS_FILE, formatFailedAttachments(failedAttachments));
+    }
+    for (const attachment of attachmentResults) {
+      if (attachment.data === undefined) continue;
       zip.add(`${ARCHIVE_ATTACHMENTS_DIR}/${attachment.entry.path}`, attachment.data);
     }
     return zip.generate();
@@ -72,27 +91,42 @@ function collectAttachmentMetas(posts: ArchivePostEntry[]): MetaAttachment[] {
 async function readArchiveAttachments(
   attachmentService: AttachmentService,
   metas: MetaAttachment[],
-): Promise<{ entry: ArchiveAttachmentEntry; data: Uint8Array }[]> {
-  const result: { entry: ArchiveAttachmentEntry; data: Uint8Array }[] = [];
+): Promise<ReadArchiveAttachmentsResult> {
+  const results: ReadArchiveAttachmentsResult = [];
   for (const meta of metas) {
-    const attachment = attachmentService.createAttachment(meta);
-    const source = await attachment.loadSource();
+    const entry: ArchiveAttachmentEntry = {
+      ...meta,
+      path: `${meta.id}.${extensionFromMimeType(meta.mimeType)}`,
+    };
+    let source: AttachmentUrl | undefined;
     try {
+      const attachment = attachmentService.createAttachment(meta);
+      source = await attachment.loadSource();
       const data = await readSourceBytes(source.url);
-      result.push({
+      results.push({
         entry: {
-          ...meta,
-          path: `${meta.id}.${extensionFromMimeType(meta.mimeType)}`,
+          ...entry,
           size: data.byteLength,
           sha256: await sha256Hex(data),
         },
         data,
       });
+    } catch (error) {
+      console.warn(`Skip attachment ${meta.id}`, error);
+      results.push({ entry, error });
     } finally {
-      source.release();
+      source?.release();
     }
   }
-  return result;
+  return results;
+}
+
+function formatFailedAttachments(failedAttachments: ReadArchiveAttachmentResult[]): string {
+  const lines = failedAttachments.map(({ entry, error }) => {
+    const message = (error instanceof Error ? error.message : String(error)).replace(/\r?\n/g, " ");
+    return `${entry.id}\t${entry.mimeType}\t${message}`;
+  });
+  return `Failed attachments (${failedAttachments.length}):\n${lines.join("\n")}\n`;
 }
 
 async function readSourceBytes(sourceUrl: string): Promise<Uint8Array> {

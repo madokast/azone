@@ -114,3 +114,4 @@
 - MemoryAttachmentService 新增同步 createAttachment(meta) 懒加载句柄（不读存储、不创建 URL）；并在接口与内存实现中标注 getAttachment/getAttachments 为迁移期旧接口即将删除，补充懒句柄测试。
 - AttachmentService 增加同步 createAttachment(meta) 懒句柄接口，StorageAttachmentService 实现不读存储、不建 URL 的懒句柄创建，并标注旧 getAttachment/getAttachments 即将删除；同步补齐测试 stub。
 - 归档导出迁移到 createAttachment()，按需 loadSource() 并在 finally 中 release() 资源，不再调用 getAttachment/dispose。
+- 归档导出按附件粒度容错：统一结果数组使用 entry + data/error（互斥），单个附件加载失败时跳过并继续，失败清单写入 zip 根目录 failed-attachments.txt；仅致命导出异常向上抛出。
