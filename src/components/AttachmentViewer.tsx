@@ -5,6 +5,8 @@ import { showToast } from './toast';
 
 interface AttachmentViewerProps {
   attachments: Attachment[];
+  /** 父级（列表）拥有的只读缩略图 URL 回调，viewer 不负责释放。 */
+  getThumbnailUrl?: (attachment: Attachment) => string | undefined;
   visible: boolean;
   currentIndex: number;
   onClose?: () => void;
@@ -72,6 +74,7 @@ class ViewerSession {
 
 export default function AttachmentViewer({
   attachments,
+  getThumbnailUrl,
   visible,
   currentIndex,
   onClose,
@@ -84,9 +87,9 @@ export default function AttachmentViewer({
   const createItems = useCallback((attachments: Attachment[]) => attachments.map((attachment) => ({
     id: attachment.id,
     mimeType: attachment.mimeType,
-    thumbnailUrl: attachment.thumbnailUrl,
+    thumbnailUrl: getThumbnailUrl?.(attachment) ?? attachment.thumbnailUrl,
     sourceUrl: sessionRef.current.tryGetSourceUrl(attachment.id),
-  })), []);
+  })), [getThumbnailUrl]);
 
   const [items, setItems] = useState(() => createItems(attachments));
 

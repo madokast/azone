@@ -1,8 +1,8 @@
 import { type Post as PostType } from '../services/posts';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { Button, Image, Space } from 'antd-mobile';
-import { isImageMimeType, type Attachment, type AttachmentService } from '../services/attachments';
+import { isImageMimeType, type AttachmentService, type AttachmentUrl } from '../services/attachments';
 import AttachmentViewer from './AttachmentViewer';
 import { showToast } from './toast';
 import { unknowFileIcon, unknowPicIcon } from '../assets';
@@ -19,51 +19,38 @@ export default function Post({ post, imageSize = "90px", attachmentService }: Po
   const collapseContentSize = 100;
   const collapseAttachmentSize = 3;
   const [expanded, setExpanded] = useState(false);
-  const [attachments, setAttachments] = useState<Attachment[]>([]);
-  const loadedIdsRef = useRef(new Set<string>());
+  const attachments = useMemo(
+    () => (post.attachments ?? []).map(meta => attachmentService.createAttachment(meta)),
+    [post.attachments, attachmentService],
+  );
+  const [thumbnailUrls, setThumbnailUrls] = useState<Record<string, string>>({});
 
-useEffect(() => {
-  if (!post.attachments || post.attachments.length === 0) return;
+  useEffect(() => {
+    let cancelled = false;
+    const resources: AttachmentUrl[] = [];
+    setThumbnailUrls({});
 
-  // 组件卸载或依赖变更时由 cleanup 置为 true，阻止飞行中的 Promise 写入旧 effect 的状态
-  let cancelled = false;
-  // 收集本轮 effect 已加载的附件，供 cleanup 统一调用 dispose() 释放
-  const loadedAttachments: Attachment[] = [];
-  loadedIdsRef.current = new Set();
+    for (const attachment of attachments) {
+      if (!isImageMimeType(attachment.mimeType)) continue;
+      attachment.loadThumbnail().then((resource) => {
+        if (cancelled) {
+          resource.release();
+          return;
+        }
+        resources.push(resource);
+        setThumbnailUrls(prev => ({ ...prev, [attachment.id]: resource.url }));
+      }).catch((error) => {
+        if (!cancelled) showToast(`${error}`);
+      });
+    }
 
-  // 构造初始附件
-  const initial = post.attachments.map(attachment => ({
-    ...attachment,
-    thumbnailUrl: isImageMimeType(attachment.mimeType)
-      ? unknowPicIcon
-      : unknowFileIcon,
-  } as Attachment));
-
-  setAttachments(initial);
-
-  // 异步加载
-  initial.forEach((attachment, index) => {
-    attachmentService.getAttachment(attachment).then((loaded) => {
-      if (cancelled) {
-        // effect 已失效：立即释放本次加载的附件资源，不更新状态
-        loaded.dispose();
-        return;
+    return () => {
+      cancelled = true;
+      for (const resource of resources) {
+        resource.release();
       }
-      loadedAttachments.push(loaded);
-      loadedIdsRef.current.add(loaded.id);
-      setAttachments(prev =>
-        prev.map((att, i) => i === index ? loaded : att)
-      );
-    }).catch((error) => showToast(`${error}`));
-  });
-
-  return () => {
-    cancelled = true; // 告知飞行中的 Promise 本轮 effect 已作废
-    loadedIdsRef.current.clear();
-    loadedAttachments.forEach(attachment => attachment.dispose()); // 释放已加载的附件资源
-    setAttachments([]); // 清空旧附件，避免依赖变更时短暂展示过期数据
-  };
-}, [post.attachments, attachmentService]);
+    };
+  }, [attachments]);
 
   const shouldCollapseContent = post.content.length > collapseContentSize;
   const shouldCollapseAttachment = attachments.length > collapseAttachmentSize;
@@ -92,15 +79,13 @@ useEffect(() => {
           {displayAttachments.map((attachment, index) => (
             <Image
               key={attachment.id}
-              src={attachment.thumbnailUrl}
+              src={thumbnailUrls[attachment.id] ?? (isImageMimeType(attachment.mimeType) ? unknowPicIcon : unknowFileIcon)}
               width={imageSize}
               height={imageSize}
               fit='cover'
               onClick={() => {
-                if (loadedIdsRef.current.has(attachment.id)) {
-                  setCurrentIndex(index);
-                  setAttachmentViewerVisible(true);
-                }
+                setCurrentIndex(index);
+                setAttachmentViewerVisible(true);
               }}
             />
           ))}
@@ -125,6 +110,7 @@ useEffect(() => {
 
       <AttachmentViewer
         attachments={attachments}
+        getThumbnailUrl={(attachment) => thumbnailUrls[attachment.id]}
         visible={attachmentViewerVisible}
         currentIndex={currentIndex}
         onClose={() => setAttachmentViewerVisible(false)}
