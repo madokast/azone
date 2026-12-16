@@ -75,25 +75,21 @@ async function readArchiveAttachments(
 ): Promise<{ entry: ArchiveAttachmentEntry; data: Uint8Array }[]> {
   const result: { entry: ArchiveAttachmentEntry; data: Uint8Array }[] = [];
   for (const meta of metas) {
-    const attachment = await attachmentService.getAttachment(meta);
+    const attachment = attachmentService.createAttachment(meta);
+    const source = await attachment.loadSource();
     try {
-      const source = await attachment.loadSource();
-      try {
-        const data = await readSourceBytes(source.url);
-        result.push({
-          entry: {
-            ...meta,
-            path: `${meta.id}.${extensionFromMimeType(meta.mimeType)}`,
-            size: data.byteLength,
-            sha256: await sha256Hex(data),
-          },
-          data,
-        });
-      } finally {
-        source.release();
-      }
+      const data = await readSourceBytes(source.url);
+      result.push({
+        entry: {
+          ...meta,
+          path: `${meta.id}.${extensionFromMimeType(meta.mimeType)}`,
+          size: data.byteLength,
+          sha256: await sha256Hex(data),
+        },
+        data,
+      });
     } finally {
-      attachment.dispose();
+      source.release();
     }
   }
   return result;

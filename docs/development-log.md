@@ -113,3 +113,4 @@
 - AttachmentViewer 加载 source 失败时在会话未退出情况下 showToast 错误提示，仍回退缩略图并清理 pending 记录以允许重试。
 - MemoryAttachmentService 新增同步 createAttachment(meta) 懒加载句柄（不读存储、不创建 URL）；并在接口与内存实现中标注 getAttachment/getAttachments 为迁移期旧接口即将删除，补充懒句柄测试。
 - AttachmentService 增加同步 createAttachment(meta) 懒句柄接口，StorageAttachmentService 实现不读存储、不建 URL 的懒句柄创建，并标注旧 getAttachment/getAttachments 即将删除；同步补齐测试 stub。
+- 归档导出迁移到 createAttachment()，按需 loadSource() 并在 finally 中 release() 资源，不再调用 getAttachment/dispose。
