@@ -3,12 +3,13 @@ import type { ReactNode, RefObject } from 'react';
 import { ImageViewer, Button, AutoCenter } from 'antd-mobile';
 import { isImageMimeType, isVideoMimeType } from '../../services/attachments';
 import { MultiImageViewerRef } from 'antd-mobile';
+import { showToast } from '../toast';
 
 export type MediaViewItem = {
   id: string;
   mimeType: string;
   thumbnailUrl: string;
-  sourceUrl: string;
+  sourceUrl?: string;
 };
 
 export type MediaRenderer = {
@@ -21,6 +22,12 @@ export type MediaRenderer = {
 };
 
 const mediaRenderers: MediaRenderer[] = [
+  {
+    match: isImageMimeType,
+    render: ({ sourceUrl, ref }) => (
+      <img ref={ref as RefObject<HTMLImageElement>} src={sourceUrl} alt="" draggable={false} />
+    ),
+  },
   {
     match: isVideoMimeType,
     render: ({ sourceUrl, ref }) => (
@@ -61,12 +68,14 @@ export default function MediaView({
 
   if (items.length === 0) return null;
 
-  const images = items.map(item =>
-    isImageMimeType(item.mimeType) ? item.sourceUrl : item.thumbnailUrl
-  );
+  const images = items.map(item => item.thumbnailUrl);
 
   const handleDownload = (index: number) => {
     const item = items[index];
+    if (!item.sourceUrl) {
+      showToast('File is still loading');
+      return;
+    }
     const link = document.createElement('a');
     link.href = item.sourceUrl;
     link.download = `attachment-${item.id}`;
@@ -89,6 +98,7 @@ export default function MediaView({
           color='primary'
           fill='solid'
           shape='rounded'
+          disabled={!item.sourceUrl}
           onClick={() => handleDownload(index)}
         >
           Download
@@ -100,6 +110,7 @@ export default function MediaView({
 
   const imageRender = (_: string, info: { index: number, ref: RefObject<HTMLDivElement> }) => {
     const item = items[info.index];
+    if (!item || !item.sourceUrl) return undefined;
     const renderer = mediaRenderers.find(r => r.match(item.mimeType));
     if (!renderer) return undefined;
     return renderer.render({ item, sourceUrl: item.sourceUrl, ref: info.ref });
