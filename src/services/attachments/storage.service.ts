@@ -2,7 +2,7 @@ import { attachmentIdToPath, isImageMimeType } from './utils';
 import type { AttachmentService } from './service.interface';
 import { Attachment, type AttachmentUpload, type MetaAttachment } from './schema';
 import { generateId } from '../identifier';
-import { unknowFileIcon } from '../../assets';
+import { unknowFileIcon, unknowPicIcon } from '../../assets';
 import type { ObjectStorage } from '../object-storage/interface';
 
 
@@ -16,6 +16,23 @@ export class StorageAttachmentService implements AttachmentService {
     }
 
     /**
+     * 同步创建懒加载句柄：不读存储、不创建 URL；旧字段仅放占位图标。
+     * 新调用方通过 loadThumbnail()/loadSource() 按需加载并 release()。
+     */
+    createAttachment(meta: MetaAttachment): Attachment {
+        const path = attachmentIdToPath(meta.id, this.rootDir);
+        return new Attachment({
+            id: meta.id,
+            mimeType: meta.mimeType,
+            path,
+            thumbnailUrl: isImageMimeType(meta.mimeType) ? unknowPicIcon : unknowFileIcon,
+            sourceUrl: '',
+            storage: this.objectStorage,
+        });
+    }
+
+    /**
+     * 迁移期旧接口，调用方迁移到 createAttachment() 后立即删除。
      * 从持久化存储读取数据并创建新的 blob URL，所有权转交给调用方。
      * 调用方使用完毕后须调用 attachment.dispose() 释放，
      * 本服务不缓存返回的 URL，无法代为管理其生命周期。
@@ -38,6 +55,7 @@ export class StorageAttachmentService implements AttachmentService {
         });
     }
 
+    /** 迁移期旧接口，调用方迁移到 createAttachment() 后立即删除。 */
     async getAttachments(metas: MetaAttachment[]): Promise<Attachment[]> {
         return Promise.all(metas.map(m => this.getAttachment(m)));
     }

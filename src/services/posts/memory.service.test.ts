@@ -23,6 +23,10 @@ function createMemoryPostServiceForTest(initialNow: Date = new Date()): {
 class StubAttachmentService implements AttachmentService {
   uploaded: AttachmentUpload[] = [];
 
+  createAttachment(_meta: MetaAttachment): Attachment {
+    throw new Error("Not implemented");
+  }
+
   getAttachment(_meta: MetaAttachment): Promise<Attachment> {
     throw new Error("Not implemented");
   }

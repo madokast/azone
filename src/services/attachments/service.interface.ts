@@ -12,10 +12,19 @@ import type { Attachment, AttachmentUpload, MetaAttachment } from './schema';
  *   调用方使用完毕后须调用 `attachment.dispose()` 释放，
  *   服务不缓存已返回的 URL，无法代替调用方管理其生命周期。
  *
+ * **createAttachment**：
+ *   同步创建懒加载句柄，不触发 I/O、不创建 URL。
+ *   调用方通过 loadThumbnail()/loadSource() 按需获取，并负责 release()。
+ *
  * **deleteAttachment**：
  *   删除持久化数据，不负责释放调用方持有的 blob URL（调用方自行 dispose）。
  */
 export interface AttachmentService {
+  /**
+   * 同步创建附件懒加载句柄，不触发 I/O、不创建 URL。
+   * 调用方通过 loadThumbnail()/loadSource() 按需获取并负责 release()。
+   */
+  createAttachment(meta: MetaAttachment): Attachment;
   /** 迁移期旧接口，调用方迁移到 createAttachment() 后立即删除。 */
   getAttachment(meta: MetaAttachment): Promise<Attachment>;
   deleteAttachment(id: string): Promise<void>;
