@@ -10,10 +10,12 @@ function createTrackedURLProvider(): {
   resolveBlob: (url: string) => Blob | undefined;
   aliveUrls: () => string[];
   totalCreated: () => number;
+  totalRevoked: () => number;
 } {
   const live = new Map<string, Blob>();
   let counter = 0;
   let total = 0;
+  let revoked = 0;
   const provider: ObjectURLProvider = {
     createObjectURL(blob: Blob): string {
       total++;
@@ -22,6 +24,7 @@ function createTrackedURLProvider(): {
       return url;
     },
     revokeObjectURL(url: string): void {
+      revoked++;
       live.delete(url);
     },
   };
@@ -30,6 +33,7 @@ function createTrackedURLProvider(): {
     resolveBlob: (url) => live.get(url),
     aliveUrls: () => [...live.keys()],
     totalCreated: () => total,
+    totalRevoked: () => revoked,
   };
 }
 
@@ -171,7 +175,7 @@ describe("MemoryAttachmentService", () => {
   });
 
   it("returns the static file icon resource for non-image thumbnails", async () => {
-    const { provider, aliveUrls, totalCreated } = createTrackedURLProvider();
+    const { provider, aliveUrls, totalCreated, totalRevoked } = createTrackedURLProvider();
     const service = new MemoryAttachmentService(provider);
     const meta = await service.uploadAttachment({
       mimeType: "application/pdf",
@@ -186,6 +190,46 @@ describe("MemoryAttachmentService", () => {
     expect(thumbnail.url).toBe(unknowFileIcon);
     expect(totalCreated()).toBe(createdBefore);
     thumbnail.release();
+    expect(totalRevoked()).toBe(0);
     expect(aliveUrls()).toEqual([attachment.sourceUrl]);
+  });
+
+  it("loads image thumbnail and source as fresh releasable resources", async () => {
+    const { provider, resolveBlob, aliveUrls, totalCreated, totalRevoked } = createTrackedURLProvider();
+    const service = new MemoryAttachmentService(provider);
+    const bytes = new Uint8Array([1, 3, 5, 7]);
+    const meta = await service.uploadAttachment({
+      mimeType: "image/png",
+      sourceUrl: bytesToDataURL(bytes, "image/png"),
+      thumbnailUrl: bytesToDataURL(bytes, "image/png"),
+    });
+
+    const attachment = await service.getAttachment(meta);
+    expect(totalCreated()).toBe(2);
+
+    const source = await attachment.loadSource();
+    const thumbnail = await attachment.loadThumbnail();
+    expect(totalCreated()).toBe(4);
+    expect(source.url).not.toBe(attachment.sourceUrl);
+    expect(thumbnail.url).not.toBe(attachment.thumbnailUrl);
+    expect(source.url).not.toBe(thumbnail.url);
+
+    const sourceBlob = resolveBlob(source.url);
+    const thumbnailBlob = resolveBlob(thumbnail.url);
+    expect(sourceBlob).toBeDefined();
+    expect(thumbnailBlob).toBeDefined();
+    expectBytesEqual(await blobBytes(sourceBlob!), bytes);
+    expectBytesEqual(await blobBytes(thumbnailBlob!), bytes);
+
+    source.release();
+    source.release();
+    thumbnail.release();
+    expect(totalRevoked()).toBe(2);
+    expect(aliveUrls()).not.toContain(source.url);
+    expect(aliveUrls()).not.toContain(thumbnail.url);
+
+    provider.revokeObjectURL(attachment.sourceUrl);
+    provider.revokeObjectURL(attachment.thumbnailUrl);
+    expect(aliveUrls()).toEqual([]);
   });
 });
