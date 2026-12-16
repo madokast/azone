@@ -1,4 +1,5 @@
 import { isImageMimeType } from "./utils";
+import { unknowFileIcon } from "../../assets";
 
 export interface MetaAttachment {
   /**
@@ -70,12 +71,15 @@ export class Attachment implements MetaAttachment {
   }
 
   /**
-   * 按需加载图片缩略图；每次调用返回新的、由调用方 release() 的资源。
-   * 仅图片可用；非图片由 UI 直接显示文件图标。
+   * 按需加载缩略图；每次调用返回新的、由调用方 release() 的资源。
+   * 非图片返回 unknow-file.svg 的静态占位资源（release 为空操作），上层可用更好的展示方式覆盖。
    */
   async loadThumbnail(): Promise<AttachmentUrl> {
     if (!isImageMimeType(this.mimeType)) {
-      throw new Error(`Thumbnail is only available for image attachments: ${this.id}`);
+      return {
+        url: unknowFileIcon,
+        release: () => {},
+      };
     }
     return this.loadUrl();
   }

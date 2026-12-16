@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { MemoryAttachmentService, type ObjectURLProvider } from "./memory.service";
+import { unknowFileIcon } from "../../assets";
 
 // Tracks blob URLs handed out by createObjectURL so tests can resolve them
 // back to their original Blob (for byte-level equality checks) and assert
@@ -167,5 +168,24 @@ describe("MemoryAttachmentService", () => {
     ).rejects.toThrow(/not found/);
 
     expect(aliveUrls()).toEqual([]);
+  });
+
+  it("returns the static file icon resource for non-image thumbnails", async () => {
+    const { provider, aliveUrls, totalCreated } = createTrackedURLProvider();
+    const service = new MemoryAttachmentService(provider);
+    const meta = await service.uploadAttachment({
+      mimeType: "application/pdf",
+      sourceUrl: bytesToDataURL(randomBytes(8), "application/pdf"),
+      thumbnailUrl: bytesToDataURL(randomBytes(8), "application/pdf"),
+    });
+
+    const attachment = await service.getAttachment(meta);
+    const createdBefore = totalCreated();
+    const thumbnail = await attachment.loadThumbnail();
+
+    expect(thumbnail.url).toBe(unknowFileIcon);
+    expect(totalCreated()).toBe(createdBefore);
+    thumbnail.release();
+    expect(aliveUrls()).toEqual([attachment.sourceUrl]);
   });
 });
