@@ -5,7 +5,7 @@ import { Button, Image, Space } from 'antd-mobile';
 import { isImageMimeType, type AttachmentService, type AttachmentUrl } from '../services/attachments';
 import AttachmentViewer from './AttachmentViewer';
 import { showToast } from './toast';
-import { unknowFileIcon, unknowPicIcon } from '../assets';
+import { getPlaceholderThumbnailUrl } from '../assets';
 
 interface PostProps {
   post: PostType;
@@ -79,7 +79,7 @@ export default function Post({ post, imageSize = "90px", attachmentService }: Po
           {displayAttachments.map((attachment, index) => (
             <Image
               key={attachment.id}
-              src={thumbnailUrls[attachment.id] ?? (isImageMimeType(attachment.mimeType) ? unknowPicIcon : unknowFileIcon)}
+              src={thumbnailUrls[attachment.id] ?? getPlaceholderThumbnailUrl(attachment.mimeType)}
               width={imageSize}
               height={imageSize}
               fit='cover'

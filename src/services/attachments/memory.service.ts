@@ -2,7 +2,7 @@ import { attachmentIdToPath, attachmentPathToId, isImageMimeType } from './utils
 import type { AttachmentService } from './service.interface';
 import { Attachment, type AttachmentStorage, type AttachmentUpload, type MetaAttachment } from './schema';
 import { generateId } from '../identifier';
-import { unknowFileIcon, unknowPicIcon } from '../../assets';
+import { getPlaceholderThumbnailUrl, unknowFileIcon } from '../../assets';
 
 interface StoredAttachment {
   mimeType: string;
@@ -58,7 +58,7 @@ export class MemoryAttachmentService implements AttachmentService {
       id: meta.id,
       mimeType: meta.mimeType,
       path: attachmentIdToPath(meta.id),
-      thumbnailUrl: isImageMimeType(meta.mimeType) ? unknowPicIcon : unknowFileIcon,
+      thumbnailUrl: getPlaceholderThumbnailUrl(meta.mimeType),
       sourceUrl: '',
       storage: this.storage,
     }, this.url);

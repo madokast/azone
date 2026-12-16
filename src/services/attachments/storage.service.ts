@@ -2,7 +2,7 @@ import { attachmentIdToPath, isImageMimeType } from './utils';
 import type { AttachmentService } from './service.interface';
 import { Attachment, type AttachmentUpload, type MetaAttachment } from './schema';
 import { generateId } from '../identifier';
-import { unknowFileIcon, unknowPicIcon } from '../../assets';
+import { getPlaceholderThumbnailUrl, unknowFileIcon } from '../../assets';
 import type { ObjectStorage } from '../object-storage/interface';
 
 
@@ -25,7 +25,7 @@ export class StorageAttachmentService implements AttachmentService {
             id: meta.id,
             mimeType: meta.mimeType,
             path,
-            thumbnailUrl: isImageMimeType(meta.mimeType) ? unknowPicIcon : unknowFileIcon,
+            thumbnailUrl: getPlaceholderThumbnailUrl(meta.mimeType),
             sourceUrl: '',
             storage: this.objectStorage,
         });

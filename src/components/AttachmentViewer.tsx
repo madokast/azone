@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type Attachment, type AttachmentUrl } from '../services/attachments';
+import { getPlaceholderThumbnailUrl } from '../assets';
 import MediaView from './MediaView';
 import { showToast } from './toast';
 
@@ -87,7 +88,7 @@ export default function AttachmentViewer({
   const createItems = useCallback((attachments: Attachment[]) => attachments.map((attachment) => ({
     id: attachment.id,
     mimeType: attachment.mimeType,
-    thumbnailUrl: getThumbnailUrl?.(attachment) ?? attachment.thumbnailUrl,
+    thumbnailUrl: getThumbnailUrl?.(attachment) ?? getPlaceholderThumbnailUrl(attachment.mimeType),
     sourceUrl: sessionRef.current.tryGetSourceUrl(attachment.id),
   })), [getThumbnailUrl]);
 
