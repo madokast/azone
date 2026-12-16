@@ -107,3 +107,4 @@
 - 引入 Attachment 双轨加载：新增 AttachmentUrl 可释放资源（release 幂等），Attachment.loadSource 改为返回 AttachmentUrl 并新增 loadThumbnail；归档导出改为使用资源 release，同时暂时保留旧 thumbnailUrl/sourceUrl/dispose 兼容。
 - 修正 Attachment.loadThumbnail：非图片不再抛错，返回 unknow-file.svg 静态资源（release 为空操作），上层可用更好的展示方式覆盖；补充对应测试。
 - 补充 Attachment 双轨加载器测试：验证图片 source/thumbnail 每次返回新资源且 release 幂等，非图片静态图标的 release 为空操作。
+- 将 Publish 上传草稿类型独立为 PublishAttachment，不再继承 Attachment，仅保留 id/mimeType/thumbnailUrl/sourceUrl/size。

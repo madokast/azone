@@ -3,7 +3,6 @@ import { TextArea, Button, Space, Image, Grid, Tag } from 'antd-mobile';
 import { TextAreaRef } from 'antd-mobile/es/components/text-area';
 import { UploadOutline, PictureOutline, PlayOutline, DeleteOutline, GiftOutline } from 'antd-mobile-icons';
 import { CreatePostDto } from '../services/posts';
-import { Attachment as AttachmentDto } from '../services/attachments';
 import { isImageMimeType } from '../services/attachments';
 import MediaView from './MediaView';
 import { unknowFileIcon } from '../assets';
@@ -21,13 +20,17 @@ interface PublishProps {
   imageSize?: string;
 }
 
-interface Attachment extends AttachmentDto {
+interface PublishAttachment {
+  id: string;
+  mimeType: string;
+  thumbnailUrl: string;
+  sourceUrl: string;
   size: number;
 }
 
 export default function Publish({ onPublish, onChange, isPublished, resetIsPublished, focus, imageSize = "90px" }: PublishProps) {
   const [content, setContent] = useState('');
-  const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [attachments, setAttachments] = useState<PublishAttachment[]>([]);
   const [inBusy, setInBusy] = useState(false);
 
   const handlePostChange = ({ content }: CreatePostDto) => {
@@ -51,13 +54,13 @@ export default function Publish({ onPublish, onChange, isPublished, resetIsPubli
         thumbnailUrl,
         sourceUrl,
         size: file.size,
-      } as Attachment;
+      } as PublishAttachment;
     });
     setAttachments([...attachments, ...newAttachments]);
   };
 
   // 压缩图片
-  const handleCompress = async (attachments: Attachment[]) => {
+  const handleCompress = async (attachments: PublishAttachment[]) => {
     setInBusy(true);
     try {
       const compressedAttachments = await Promise.all(
@@ -74,7 +77,7 @@ export default function Publish({ onPublish, onChange, isPublished, resetIsPubli
               sourceUrl: compressedUrl,
               thumbnailUrl: compressedUrl,
               size: compressedFile.size,
-            } as Attachment;
+            } as PublishAttachment;
           }
           return attachment;
         })
