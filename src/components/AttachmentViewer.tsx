@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type Attachment, type AttachmentUrl } from '../services/attachments';
 import MediaView from './MediaView';
+import { showToast } from './toast';
 
 interface AttachmentViewerProps {
   attachments: Attachment[];
@@ -46,7 +47,12 @@ class ViewerSession {
         this.loadedSources.set(attachment.id, resource);
         return resource;
       })
-      .catch(() => undefined)
+      .catch((error) => {
+        if (!this.exited) {
+          showToast(`${error}`);
+        }
+        return undefined;
+      })
       .finally(() => {
         this.loadingSources.delete(attachment.id);
       });
