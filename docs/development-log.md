@@ -101,3 +101,7 @@
 - Attachment 懒加载改为注入 storage 并通过 path 调用 storage.get(path)，移除外部预绑定的 loadSourceUrl 闭包；URL 创建与释放统一通过可注入的 AttachmentURLProvider。
 - 提取纯展示组件 MediaView（基于 ImageViewer.Multi），AttachmentViewer 与 Publish 改用 MediaView。
 - 提取 MediaView 内部的 MediaRenderer 注册表与默认视频渲染器，按 mimeType 选择渲染器；现有展示行为不变。
+
+# 2026-12-16
+
+- 引入 Attachment 双轨加载：新增 AttachmentUrl 可释放资源（release 幂等），Attachment.loadSource 改为返回 AttachmentUrl 并新增 loadThumbnail；归档导出改为使用资源 release，同时暂时保留旧 thumbnailUrl/sourceUrl/dispose 兼容。

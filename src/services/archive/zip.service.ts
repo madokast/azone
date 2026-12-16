@@ -76,21 +76,23 @@ async function readArchiveAttachments(
   const result: { entry: ArchiveAttachmentEntry; data: Uint8Array }[] = [];
   for (const meta of metas) {
     const attachment = await attachmentService.getAttachment(meta);
-    let sourceUrl: string | undefined;
     try {
-      sourceUrl = await attachment.loadSource();
-      const data = await readSourceBytes(sourceUrl);
-      result.push({
-        entry: {
-          ...meta,
-          path: `${meta.id}.${extensionFromMimeType(meta.mimeType)}`,
-          size: data.byteLength,
-          sha256: await sha256Hex(data),
-        },
-        data,
-      });
+      const source = await attachment.loadSource();
+      try {
+        const data = await readSourceBytes(source.url);
+        result.push({
+          entry: {
+            ...meta,
+            path: `${meta.id}.${extensionFromMimeType(meta.mimeType)}`,
+            size: data.byteLength,
+            sha256: await sha256Hex(data),
+          },
+          data,
+        });
+      } finally {
+        source.release();
+      }
     } finally {
-      if (sourceUrl) URL.revokeObjectURL(sourceUrl);
       attachment.dispose();
     }
   }
@@ -128,4 +130,3 @@ function extensionFromMimeType(mimeType: string): string {
       return "bin";
   }
 }
-
