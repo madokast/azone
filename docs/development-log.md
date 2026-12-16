@@ -109,3 +109,4 @@
 - 补充 Attachment 双轨加载器测试：验证图片 source/thumbnail 每次返回新资源且 release 幂等，非图片静态图标的 release 为空操作。
 - 将 Publish 上传草稿类型独立为 PublishAttachment，不再继承 Attachment，仅保留 id/mimeType/thumbnailUrl/sourceUrl/size。
 - MediaView 支持 sourceUrl 可选：images 固定使用 thumbnailUrl 作为稳定兜底，source 就绪后由 imageRender 渲染图片或视频；未就绪时返回 undefined 回退 thumbnail，下载按钮保持 disabled 并保留防御性 toast。
+- AttachmentViewer 改为按 viewer 会话按需加载 source：ViewerSession 以 class 管理资源缓存与 exit 释放，通过 prepareSource/tryGetSourceUrl 对外提供语义方法；组件用 items state 渲染，加载成功后仅按捕获的附件索引与 id 更新对应项的 sourceUrl，并导出 AttachmentUrl 类型。
