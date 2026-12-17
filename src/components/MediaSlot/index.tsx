@@ -1,6 +1,7 @@
 import { memo, type CSSProperties } from "react";
 import { isImageMimeType } from "../../services/attachments";
 import type { MediaSlotValue } from "../../routes/Media/media-utils.ts";
+import { getPlaceholderThumbnailUrl } from "../../assets";
 
 type MediaSlotProps = {
   media?: MediaSlotValue;
@@ -19,9 +20,12 @@ function MediaSlot({ media, onClick }: MediaSlotProps) {
     return <div style={slotStyle} aria-hidden="true" />;
   }
 
-  // 只有图片能直接交给 <img>；视频/文件改用缩略图（当前即 unknow-file.svg），
+  // 只有已加载的图片 thumbnailUrl 才直接交给 <img>；未加载图片、视频和文件显示占位图标，
   // 避免把视频/PDF 的 blob 塞进图片解码器导致裂图。
   const isImage = isImageMimeType(media.attachment.mimeType);
+  const hasLoadedThumbnail = isImage && media.thumbnailUrl !== undefined;
+  const placeholderUrl = getPlaceholderThumbnailUrl(media.attachment.mimeType);
+  const imageSrc = isImage ? (media.thumbnailUrl ?? placeholderUrl) : placeholderUrl;
 
   return (
     <button
@@ -38,15 +42,15 @@ function MediaSlot({ media, onClick }: MediaSlotProps) {
       }}
     >
       <img
-        src={media.attachment.thumbnailUrl}
+        src={imageSrc}
         alt=""
         draggable={false}
         style={{
           display: "block",
           width: "100%",
           height: "100%",
-          objectFit: isImage ? "cover" : "contain",
-          padding: isImage ? 0 : 16,
+          objectFit: hasLoadedThumbnail ? "cover" : "contain",
+          padding: hasLoadedThumbnail ? 0 : 16,
           boxSizing: "border-box",
         }}
       />

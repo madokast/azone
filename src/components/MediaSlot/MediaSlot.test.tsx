@@ -18,6 +18,7 @@ describe("MediaSlot", () => {
       postId: "post-1",
       postContent: "hello, world from a long post",
       createdAt: "2026-04-30T08:00:00.000Z",
+      thumbnailUrl: "blob:thumb",
     };
 
     const markup = renderToStaticMarkup(<MediaSlot media={media} />);
@@ -41,6 +42,7 @@ describe("MediaSlot", () => {
       postId: "post-2",
       postContent: "a photo",
       createdAt: "2026-04-30T08:00:00.000Z",
+      thumbnailUrl: "blob:thumb",
     };
 
     const markup = renderToStaticMarkup(<MediaSlot media={media} />);
@@ -49,7 +51,28 @@ describe("MediaSlot", () => {
     expect(markup).toContain("object-fit:cover");
   });
 
-  it("falls back to the attachment thumbnail for non-image attachments", () => {
+  it("renders a placeholder for images before their thumbnail is loaded", () => {
+    const media: MediaSlotValue = {
+      attachment: new Attachment({
+        id: "image-3",
+        mimeType: "image/png",
+        path: "attachments/image-3.dat",
+        thumbnailUrl: "blob:thumb",
+        sourceUrl: "blob:source",
+        storage: { get: async () => { throw new Error("not used in test"); } },
+      }),
+      postId: "post-4",
+      postContent: "loading photo",
+      createdAt: "2026-04-30T08:00:00.000Z",
+    };
+
+    const markup = renderToStaticMarkup(<MediaSlot media={media} />);
+
+    expect(markup).not.toContain('src="blob:thumb"');
+    expect(markup).toContain("object-fit:contain");
+  });
+
+  it("renders the file icon for non-image attachments even when a thumbnail hint exists", () => {
     const media: MediaSlotValue = {
       attachment: new Attachment({
         id: "file-1",
@@ -62,12 +85,13 @@ describe("MediaSlot", () => {
       postId: "post-3",
       postContent: "a pdf attachment",
       createdAt: "2026-04-30T08:00:00.000Z",
+      thumbnailUrl: "blob:thumb",
     };
 
     const markup = renderToStaticMarkup(<MediaSlot media={media} />);
 
-    expect(markup).toContain('src="blob:thumb"');
-    expect(markup).not.toContain('src="blob:source"');
+    expect(markup).not.toContain('src="blob:thumb"');
+    expect(markup).toContain('src="data:image/svg+xml');
     expect(markup).toContain("object-fit:contain");
   });
 });
