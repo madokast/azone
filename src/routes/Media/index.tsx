@@ -3,12 +3,18 @@ import { InfiniteScroll } from "antd-mobile";
 import MediaSlot from "../../components/MediaSlot";
 import AttachmentViewer from "../../components/AttachmentViewer";
 import { showToast } from "../../components/toast";
-import type { AttachmentService } from "../../services/attachments";
+import {
+  isImageMimeType,
+  type Attachment,
+  type AttachmentService,
+  type AttachmentUrl,
+} from "../../services/attachments";
 import type { PostService } from "../../services/posts";
 import {
   createEmptyMediaSlots,
   getMediaRefs,
   setFirstEmptyMediaSlot,
+  setMediaSlotThumbnail,
   type MediaRef,
   type MediaSlotState,
   type MediaSlotValue,
@@ -31,10 +37,6 @@ function getInitialSlotCount() {
   return (visibleRows + 1) * gridColumns;
 }
 
-function disposeAttachment(media: MediaSlotValue) {
-  media.attachment.dispose();
-}
-
 export default function Media({ postService, attachmentService }: MediaProps) {
   const [slots, setSlots] = useState<MediaSlotState[]>(() =>
     createEmptyMediaSlots(getInitialSlotCount())
@@ -45,6 +47,7 @@ export default function Media({ postService, attachmentService }: MediaProps) {
 
   const slotsRef = useRef(slots);
   const pendingRefsRef = useRef<MediaRef[]>([]);
+  const thumbnailResourcesRef = useRef(new Map<string, AttachmentUrl>());
   const lastPostIdRef = useRef<string | undefined>(undefined);
   const hasMorePostsRef = useRef(true);
   const loadingRef = useRef(false);
@@ -91,13 +94,42 @@ export default function Media({ postService, attachmentService }: MediaProps) {
     []
   );
 
+  const setSlotThumbnail = useCallback((attachmentId: string, thumbnailUrl: string) => {
+    const currentSlots = slotsRef.current;
+    const nextSlots = setMediaSlotThumbnail(currentSlots, attachmentId, thumbnailUrl);
+    if (nextSlots === currentSlots) return;
+    slotsRef.current = nextSlots;
+    setSlots(nextSlots);
+  }, []);
+
+  // 列表负责加载、持有并释放图片缩略图资源；加载完成后只更新对应槽位的 thumbnailUrl。
+  const loadThumbnail = useCallback((attachment: Attachment, runId: number) => {
+    if (!isImageMimeType(attachment.mimeType)) return;
+    attachment.loadThumbnail().then((resource) => {
+      if (!isActiveRun(runId)) {
+        resource.release();
+        return;
+      }
+      const existing = thumbnailResourcesRef.current.get(attachment.id);
+      if (existing) {
+        existing.release();
+      }
+      thumbnailResourcesRef.current.set(attachment.id, resource);
+      setSlotThumbnail(attachment.id, resource.url);
+    }).catch((error) => {
+      if (isActiveRun(runId)) {
+        showToast(`${error}`);
+      }
+    });
+  }, [isActiveRun, setSlotThumbnail]);
+
   const fillEmptySlotsFromPending = useCallback(async (runId: number) => {
     while (isActiveRun(runId) && getEmptySlotCount() > 0) {
       const nextRef = pendingRefsRef.current.shift();
       if (!nextRef) return;
 
       try {
-        const attachment = await attachmentService.getAttachment(nextRef.meta);
+        const attachment = attachmentService.createAttachment(nextRef.meta);
         const media: MediaSlotValue = {
           attachment,
           postId: nextRef.postId,
@@ -105,19 +137,17 @@ export default function Media({ postService, attachmentService }: MediaProps) {
           createdAt: nextRef.createdAt,
         };
 
-        if (!isActiveRun(runId)) {
-          disposeAttachment(media);
-          return;
-        }
+        if (!isActiveRun(runId)) return;
 
         setFirstEmptySlot(media);
+        loadThumbnail(attachment, runId);
       } catch (error) {
         if (isActiveRun(runId)) {
           showToast(`${error}`);
         }
       }
     }
-  }, [attachmentService, getEmptySlotCount, isActiveRun, setFirstEmptySlot]);
+  }, [attachmentService, getEmptySlotCount, isActiveRun, loadThumbnail, setFirstEmptySlot]);
 
   const scanUntilSlotsFilled = useCallback(async (runId = runIdRef.current) => {
     if (loadingRef.current) return;
@@ -195,9 +225,10 @@ export default function Media({ postService, attachmentService }: MediaProps) {
     return () => {
       disposedRef.current = true;
       pendingRefsRef.current = [];
-      slotsRef.current.forEach((slot) => {
-        if (slot.media) disposeAttachment(slot.media);
-      });
+      for (const resource of thumbnailResourcesRef.current.values()) {
+        resource.release();
+      }
+      thumbnailResourcesRef.current.clear();
     };
   }, [scanUntilSlotsFilled]);
 
@@ -239,6 +270,7 @@ export default function Media({ postService, attachmentService }: MediaProps) {
 
       <AttachmentViewer
         attachments={viewerAttachments}
+        getThumbnailUrl={(attachment) => thumbnailResourcesRef.current.get(attachment.id)?.url}
         visible={attachmentViewerVisible}
         currentIndex={currentIndex}
         onClose={() => setAttachmentViewerVisible(false)}
