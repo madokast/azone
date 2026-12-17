@@ -131,3 +131,4 @@
 - 统一 Blob URL provider 类型为 AttachmentURLProvider：删除 MemoryAttachmentService 重复的 ObjectURLProvider 接口，公共入口补类型导出并更新相关测试导入。
 - Attachment 默认 URL provider 简化为 URL；StorageAttachmentService 支持可选注入并传给 Attachment；schema/memory/storage 统一将 url 字段与参数改名为 urlProvider。
 - 新增 StorageAttachmentService 测试，覆盖 createAttachment 懒创建、上传后按需加载/释放资源、删除后加载失败及非图片静态缩略图行为。
+- 将 Attachment 改为纯类型接口，拆出内部 AttachmentHandle 实现 loadThumbnail/loadSource；Memory/Storage 服务均通过 AttachmentHandle 创建句柄。

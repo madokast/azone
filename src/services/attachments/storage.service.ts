@@ -1,6 +1,7 @@
 import { attachmentIdToPath } from './utils';
 import type { AttachmentService } from './service.interface';
-import { Attachment, type AttachmentUpload, type AttachmentURLProvider, type MetaAttachment } from './schema';
+import type { Attachment, AttachmentUpload, AttachmentURLProvider, MetaAttachment } from './schema';
+import { AttachmentHandle } from './handle';
 import { generateId } from '../identifier';
 import type { ObjectStorage } from '../object-storage/interface';
 
@@ -22,7 +23,7 @@ export class StorageAttachmentService implements AttachmentService {
      */
     createAttachment(meta: MetaAttachment): Attachment {
         const path = attachmentIdToPath(meta.id, this.rootDir);
-        return new Attachment(meta, path, this.objectStorage, this.urlProvider);
+        return new AttachmentHandle(meta, path, this.objectStorage, this.urlProvider);
     }
 
     async deleteAttachment(id: string): Promise<void> {

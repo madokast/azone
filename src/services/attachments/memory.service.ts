@@ -1,12 +1,13 @@
 import { attachmentIdToPath, attachmentPathToId } from './utils';
 import type { AttachmentService } from './service.interface';
 import {
-  Attachment,
   type AttachmentStorage,
   type AttachmentURLProvider,
   type AttachmentUpload,
   type MetaAttachment,
+  type Attachment,
 } from './schema';
+import { AttachmentHandle } from './handle';
 import { generateId } from '../identifier';
 
 interface StoredAttachment {
@@ -49,7 +50,7 @@ export class MemoryAttachmentService implements AttachmentService {
    * 调用方通过 loadThumbnail()/loadSource() 按需加载并 release()。
    */
   createAttachment(meta: MetaAttachment): Attachment {
-    return new Attachment(meta, attachmentIdToPath(meta.id), this.storage, this.urlProvider);
+    return new AttachmentHandle(meta, attachmentIdToPath(meta.id), this.storage, this.urlProvider);
   }
 
   deleteAttachment(id: string): Promise<void> {
