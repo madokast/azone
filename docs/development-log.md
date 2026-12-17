@@ -127,3 +127,4 @@
 - StorageAttachmentService 移除旧 getAttachment/getAttachments 实现及无用导入，仅保留 createAttachment/deleteAttachment/uploadAttachment。
 - MediaSlot/media-utils 测试改用 MemoryAttachmentService.createAttachment(meta) 创建测试附件，移除对 Attachment 旧构造参数的依赖。
 - Attachment 移除迁移期 thumbnailUrl/sourceUrl 字段与 dispose()，构造函数改为 (meta, path, storage, provider)；Memory/Storage service 同步切换新构造并去掉占位图依赖。
+- attachments/index.ts 将 Attachment 改为仅类型导出，公共入口不再暴露构造函数，统一通过 AttachmentService.createAttachment 创建。
