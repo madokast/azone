@@ -1,8 +1,8 @@
-import { attachmentIdToPath, attachmentPathToId, isImageMimeType } from './utils';
+import { attachmentIdToPath, attachmentPathToId } from './utils';
 import type { AttachmentService } from './service.interface';
 import { Attachment, type AttachmentStorage, type AttachmentUpload, type MetaAttachment } from './schema';
 import { generateId } from '../identifier';
-import { getPlaceholderThumbnailUrl, unknowFileIcon } from '../../assets';
+import { getPlaceholderThumbnailUrl } from '../../assets';
 
 interface StoredAttachment {
   mimeType: string;
@@ -26,12 +26,12 @@ export interface ObjectURLProvider {
  *
  * 内部以 Blob 对象存储附件数据，不持有任何 blob URL，与接口约定一致：
  * - **uploadAttachment**：fetch sourceUrl 拿到 Blob 存入 Map，不持有也不释放调用方的 URL。
- * - **getAttachment**：每次调用从 Blob 创建新的 blob URL，所有权转交调用方，
- *   调用方使用完毕后须调用 attachment.dispose() 释放。
+ * - **createAttachment**：同步返回懒加载句柄，不创建 URL；loadThumbnail/loadSource
+ *   每次调用从 Blob 创建新的 blob URL，所有权转交调用方，调用方须 release() 释放。
  * - **deleteAttachment**：直接移除 Map 条目，Blob 内存由 GC 回收，无需 revoke URL。
  */
 export class MemoryAttachmentService implements AttachmentService {
-  // 存储 Blob 对象而非 blob URL，getAttachment 按需创建新 URL 并转交调用方
+  // 存储 Blob 对象而非 blob URL，加载器按需创建新 URL 并转交调用方
   private attachments = new Map<string, StoredAttachment>();
   private readonly url: ObjectURLProvider;
   private readonly storage: AttachmentStorage = {
@@ -62,51 +62,6 @@ export class MemoryAttachmentService implements AttachmentService {
       sourceUrl: '',
       storage: this.storage,
     }, this.url);
-  }
-
-  /** 迁移期旧接口，调用方迁移到 createAttachment() 后立即删除。 */
-  getAttachment(meta: MetaAttachment): Promise<Attachment> {
-    const stored = this.attachments.get(meta.id);
-    if (!stored) {
-      return Promise.reject(new Error(`Attachment with ID ${meta.id} not found`));
-    }
-    const sourceUrl = this.url.createObjectURL(stored.blob);
-    const thumbnailUrl = isImageMimeType(stored.mimeType)
-      ? this.url.createObjectURL(stored.blob)
-      : unknowFileIcon;
-    return Promise.resolve(new Attachment({
-      id: meta.id,
-      mimeType: stored.mimeType,
-      path: attachmentIdToPath(meta.id),
-      sourceUrl,
-      thumbnailUrl,
-      storage: this.storage,
-    }, this.url));
-  }
-
-  /** 迁移期旧接口，调用方迁移到 createAttachment() 后立即删除。 */
-  async getAttachments(metas: MetaAttachment[]): Promise<Attachment[]> {
-    const results = await Promise.allSettled(metas.map(m => this.getAttachment(m)));
-
-    const fulfilled: Attachment[] = [];
-    const rejected: unknown[] = [];
-    for (const result of results) {
-      if (result.status === 'fulfilled') {
-        fulfilled.push(result.value);
-      } else {
-        rejected.push(result.reason);
-      }
-    }
-
-    if (rejected.length > 0) {
-      // Dispose all attachments already created to prevent URL leaks before throwing
-      for (const attachment of fulfilled) {
-        attachment.dispose();
-      }
-      throw rejected[0];
-    }
-
-    return fulfilled;
   }
 
   deleteAttachment(id: string): Promise<void> {

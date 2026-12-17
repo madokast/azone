@@ -27,15 +27,7 @@ class StubAttachmentService implements AttachmentService {
     throw new Error("Not implemented");
   }
 
-  getAttachment(_meta: MetaAttachment): Promise<Attachment> {
-    throw new Error("Not implemented");
-  }
-
   deleteAttachment(_id: string): Promise<void> {
-    throw new Error("Not implemented");
-  }
-
-  getAttachments(_metas: MetaAttachment[]): Promise<Attachment[]> {
     throw new Error("Not implemented");
   }
 
@@ -180,13 +172,13 @@ describe("MemoryPostService.createPost", () => {
     const posts = await service.getLatestPosts(1);
     expect(posts[0].attachments).toHaveLength(1);
 
-    const attachment = await attachmentService.getAttachment(posts[0].attachments![0]);
-    const blob = resolveBlob(attachment.sourceUrl);
+    const attachment = attachmentService.createAttachment(posts[0].attachments![0]);
+    const source = await attachment.loadSource();
+    const blob = resolveBlob(source.url);
     expect(blob).toBeDefined();
     expectBytesEqual(await blobBytes(blob!), bytes);
 
-    provider.revokeObjectURL(attachment.sourceUrl);
-    provider.revokeObjectURL(attachment.thumbnailUrl);
+    source.release();
     expect(aliveUrls()).toEqual([]);
   })
 })

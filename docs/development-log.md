@@ -123,3 +123,4 @@
 - Media 路由迁移到 createAttachment/loadThumbnail 资源：按 run 持有并释放图片 thumbnail 资源，加载后通过 setMediaSlotThumbnail 更新槽位，并向 AttachmentViewer 提供 getThumbnailUrl 回调；移除 getAttachment/dispose。
 - AttachmentService 移除迁移期旧接口 getAttachment/getAttachments 声明与文档，仅保留 createAttachment/deleteAttachment/uploadAttachment。
 - 将 MemoryAttachmentService 测试全部迁移到 createAttachment/loadSource/loadThumbnail 与资源 release，移除旧 getAttachment/getAttachments/sourceUrl/thumbnailUrl/dispose 测试覆盖。
+- MemoryAttachmentService 移除旧 getAttachment/getAttachments 实现及旧注释，仅保留 createAttachment/deleteAttachment/uploadAttachment；posts 内存服务测试清理 Stub 旧方法并改用 createAttachment/loadSource/release。
