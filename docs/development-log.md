@@ -125,3 +125,4 @@
 - 将 MemoryAttachmentService 测试全部迁移到 createAttachment/loadSource/loadThumbnail 与资源 release，移除旧 getAttachment/getAttachments/sourceUrl/thumbnailUrl/dispose 测试覆盖。
 - MemoryAttachmentService 移除旧 getAttachment/getAttachments 实现及旧注释，仅保留 createAttachment/deleteAttachment/uploadAttachment；posts 内存服务测试清理 Stub 旧方法并改用 createAttachment/loadSource/release。
 - StorageAttachmentService 移除旧 getAttachment/getAttachments 实现及无用导入，仅保留 createAttachment/deleteAttachment/uploadAttachment。
+- MediaSlot/media-utils 测试改用 MemoryAttachmentService.createAttachment(meta) 创建测试附件，移除对 Attachment 旧构造参数的依赖。

@@ -7,7 +7,11 @@ import {
   type MediaSlotValue,
 } from "./media-utils.ts";
 import type { Post } from "../../services/posts";
-import { Attachment } from "../../services/attachments";
+import { MemoryAttachmentService } from "../../services/attachments/memory.service";
+
+const attachmentService = new MemoryAttachmentService();
+const createAttachment = (id: string, mimeType: string) =>
+  attachmentService.createAttachment({ id, mimeType });
 
 describe("media utils", () => {
   it("extracts all attachments with their post context", () => {
@@ -47,14 +51,7 @@ describe("media utils", () => {
   it("sets media into the first empty slot while preserving grid length", () => {
     const slots = createEmptyMediaSlots(3);
     const media: MediaSlotValue = {
-      attachment: new Attachment({
-        id: "image-1",
-        mimeType: "image/png",
-        path: "attachments/image-1.dat",
-        thumbnailUrl: "blob:thumb",
-        sourceUrl: "blob:source",
-        storage: { get: async () => { throw new Error("not used in test"); } },
-      }),
+      attachment: createAttachment("image-1", "image/png"),
       postId: "post-1",
       postContent: "hello",
       createdAt: "2026-04-30T08:00:00.000Z",
@@ -71,14 +68,7 @@ describe("media utils", () => {
   it("attaches a thumbnail hint to the matching media slot", () => {
     const slots = createEmptyMediaSlots(2);
     const media: MediaSlotValue = {
-      attachment: new Attachment({
-        id: "image-1",
-        mimeType: "image/png",
-        path: "attachments/image-1.dat",
-        thumbnailUrl: "blob:thumb",
-        sourceUrl: "blob:source",
-        storage: { get: async () => { throw new Error("not used in test"); } },
-      }),
+      attachment: createAttachment("image-1", "image/png"),
       postId: "post-1",
       postContent: "hello",
       createdAt: "2026-04-30T08:00:00.000Z",
