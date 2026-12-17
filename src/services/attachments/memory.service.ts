@@ -28,7 +28,7 @@ interface StoredAttachment {
 export class MemoryAttachmentService implements AttachmentService {
   // 存储 Blob 对象而非 blob URL，加载器按需创建新 URL 并转交调用方
   private attachments = new Map<string, StoredAttachment>();
-  private readonly url: AttachmentURLProvider;
+  private readonly urlProvider: AttachmentURLProvider;
   private readonly storage: AttachmentStorage = {
     get: async (path: string) => {
       const id = attachmentPathToId(path);
@@ -40,8 +40,8 @@ export class MemoryAttachmentService implements AttachmentService {
     },
   };
 
-  constructor(url: AttachmentURLProvider = URL) {
-    this.url = url;
+  constructor(urlProvider: AttachmentURLProvider = URL) {
+    this.urlProvider = urlProvider;
   }
 
   /**
@@ -49,7 +49,7 @@ export class MemoryAttachmentService implements AttachmentService {
    * 调用方通过 loadThumbnail()/loadSource() 按需加载并 release()。
    */
   createAttachment(meta: MetaAttachment): Attachment {
-    return new Attachment(meta, attachmentIdToPath(meta.id), this.storage, this.url);
+    return new Attachment(meta, attachmentIdToPath(meta.id), this.storage, this.urlProvider);
   }
 
   deleteAttachment(id: string): Promise<void> {

@@ -47,22 +47,19 @@ export class Attachment implements MetaAttachment {
   readonly mimeType: string;
   private readonly path: string;
   private readonly storage: AttachmentStorage;
-  private readonly url: AttachmentURLProvider;
+  private readonly urlProvider: AttachmentURLProvider;
 
   constructor(
     meta: MetaAttachment,
     path: string,
     storage: AttachmentStorage,
-    url: AttachmentURLProvider = {
-      createObjectURL: (blob) => URL.createObjectURL(blob),
-      revokeObjectURL: (url) => URL.revokeObjectURL(url),
-    },
+    urlProvider: AttachmentURLProvider = URL,
   ) {
     this.id = meta.id;
     this.mimeType = meta.mimeType;
     this.path = path;
     this.storage = storage;
-    this.url = url;
+    this.urlProvider = urlProvider;
   }
 
   /**
@@ -89,7 +86,7 @@ export class Attachment implements MetaAttachment {
   private async loadUrl(): Promise<AttachmentUrl> {
     const stream = await this.storage.get(this.path);
     const blob = await new Response(stream).blob();
-    const provider = this.url;
+    const provider = this.urlProvider;
     const url = provider.createObjectURL(blob);
     let released = false;
     return {
