@@ -2,8 +2,8 @@ import { describe, it, expect } from "vitest";
 import { extractDate } from "../identifier";
 import { MemoryPostService } from "./memory.service";
 import { formatDate } from "./utils";
-import type { AttachmentService, Attachment, MetaAttachment, AttachmentUpload } from "../attachments";
-import { MemoryAttachmentService, type ObjectURLProvider } from "../attachments/memory.service";
+import type { AttachmentService, Attachment, AttachmentURLProvider, MetaAttachment, AttachmentUpload } from "../attachments";
+import { MemoryAttachmentService } from "../attachments/memory.service";
 
 type TestNowState = {
   value: Date
@@ -41,13 +41,13 @@ class StubAttachmentService implements AttachmentService {
 }
 
 function createTrackedURLProvider(): {
-  provider: ObjectURLProvider;
+  provider: AttachmentURLProvider;
   resolveBlob: (url: string) => Blob | undefined;
   aliveUrls: () => string[];
 } {
   const live = new Map<string, Blob>();
   let counter = 0;
-  const provider: ObjectURLProvider = {
+  const provider: AttachmentURLProvider = {
     createObjectURL(blob: Blob): string {
       const url = `blob:fake/${++counter}`;
       live.set(url, blob);

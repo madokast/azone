@@ -1,21 +1,17 @@
 import { attachmentIdToPath, attachmentPathToId } from './utils';
 import type { AttachmentService } from './service.interface';
-import { Attachment, type AttachmentStorage, type AttachmentUpload, type MetaAttachment } from './schema';
+import {
+  Attachment,
+  type AttachmentStorage,
+  type AttachmentURLProvider,
+  type AttachmentUpload,
+  type MetaAttachment,
+} from './schema';
 import { generateId } from '../identifier';
 
 interface StoredAttachment {
   mimeType: string;
   blob: Blob;
-}
-
-/**
- * Object URL provider abstraction so non-browser environments (e.g. Node test
- * runners without happy-dom URL polyfill) and leak detection harnesses can
- * supply their own implementation.
- */
-export interface ObjectURLProvider {
-  createObjectURL(blob: Blob): string;
-  revokeObjectURL(url: string): void;
 }
 
 /**
@@ -32,7 +28,7 @@ export interface ObjectURLProvider {
 export class MemoryAttachmentService implements AttachmentService {
   // 存储 Blob 对象而非 blob URL，加载器按需创建新 URL 并转交调用方
   private attachments = new Map<string, StoredAttachment>();
-  private readonly url: ObjectURLProvider;
+  private readonly url: AttachmentURLProvider;
   private readonly storage: AttachmentStorage = {
     get: async (path: string) => {
       const id = attachmentPathToId(path);
@@ -44,7 +40,7 @@ export class MemoryAttachmentService implements AttachmentService {
     },
   };
 
-  constructor(url: ObjectURLProvider = URL) {
+  constructor(url: AttachmentURLProvider = URL) {
     this.url = url;
   }
 

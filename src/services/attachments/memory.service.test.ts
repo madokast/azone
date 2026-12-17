@@ -1,12 +1,13 @@
 import { describe, it, expect } from "vitest";
-import { MemoryAttachmentService, type ObjectURLProvider } from "./memory.service";
+import { MemoryAttachmentService } from "./memory.service";
+import type { AttachmentURLProvider } from "./schema";
 import { unknowFileIcon } from "../../assets";
 
 // Tracks blob URLs handed out by createObjectURL so tests can resolve them
 // back to their original Blob (for byte-level equality checks) and assert
 // that all URLs are eventually revoked (leak detection).
 function createTrackedURLProvider(): {
-  provider: ObjectURLProvider;
+  provider: AttachmentURLProvider;
   resolveBlob: (url: string) => Blob | undefined;
   aliveUrls: () => string[];
   totalCreated: () => number;
@@ -16,7 +17,7 @@ function createTrackedURLProvider(): {
   let counter = 0;
   let total = 0;
   let revoked = 0;
-  const provider: ObjectURLProvider = {
+  const provider: AttachmentURLProvider = {
     createObjectURL(blob: Blob): string {
       total++;
       const url = `blob:fake/${++counter}`;

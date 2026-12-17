@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { MemoryAttachmentService, type ObjectURLProvider } from "../attachments/memory.service";
+import { MemoryAttachmentService } from "../attachments/memory.service";
+import type { AttachmentURLProvider } from "../attachments";
 import { MemoryPostService } from "../posts/memory.service";
 import { unzipFiles } from "../../tools/zip";
 import { ARCHIVE_MANIFEST_FILE } from "./schema";
@@ -38,9 +39,9 @@ function decodeJsonFile<T>(files: { path: string; data: Uint8Array }[], path: st
 }
 
 function createTrackedURLProvider(): {
-  provider: ObjectURLProvider;
+  provider: AttachmentURLProvider;
 } {
-  const provider: ObjectURLProvider = {
+  const provider: AttachmentURLProvider = {
     createObjectURL(blob: Blob): string {
       return URL.createObjectURL(blob);
     },
