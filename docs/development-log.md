@@ -121,3 +121,4 @@
 - MediaSlot 改用槽位自身的 thumbnailUrl 渲染图片缩略图，未加载图片与非图片改用 getPlaceholderThumbnailUrl 占位，并相应调整 objectFit/padding；同步测试。
 - getPlaceholderThumbnailUrl/isImageMimeType/isVideoMimeType 支持空 mimeType，未知回退 unknowFileIcon；MediaSlot 使用 media.thumbnailUrl ?? 占位图并按是否图片决定 layout，统一空槽位与有 media 的单按钮渲染（空槽位 disabled/aria-hidden），补充 mime helper 与 MediaSlot 测试。
 - Media 路由迁移到 createAttachment/loadThumbnail 资源：按 run 持有并释放图片 thumbnail 资源，加载后通过 setMediaSlotThumbnail 更新槽位，并向 AttachmentViewer 提供 getThumbnailUrl 回调；移除 getAttachment/dispose。
+- AttachmentService 移除迁移期旧接口 getAttachment/getAttachments 声明与文档，仅保留 createAttachment/deleteAttachment/uploadAttachment。
