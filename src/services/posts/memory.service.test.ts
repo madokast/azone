@@ -138,7 +138,6 @@ describe("MemoryPostService.createPost", () => {
     const attachment: AttachmentUpload = {
       mimeType: "image/png",
       sourceUrl: "blob:source",
-      thumbnailUrl: "blob:thumbnail",
     };
 
     await service.createPost({
@@ -165,7 +164,6 @@ describe("MemoryPostService.createPost", () => {
       attachments: [{
         mimeType: "image/png",
         sourceUrl: bytesToDataURL(bytes, "image/png"),
-        thumbnailUrl: bytesToDataURL(bytes, "image/png"),
       }],
     });
 

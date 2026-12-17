@@ -78,7 +78,6 @@ describe("StorageAttachmentService", () => {
     const meta = await service.uploadAttachment({
       mimeType: "image/png",
       sourceUrl: bytesToDataURL(bytes, "image/png"),
-      thumbnailUrl: bytesToDataURL(bytes, "image/png"),
     });
 
     expect(totalCreated()).toBe(0);
@@ -108,7 +107,6 @@ describe("StorageAttachmentService", () => {
     const meta = await service.uploadAttachment({
       mimeType: "application/pdf",
       sourceUrl: bytesToDataURL(new Uint8Array([5, 6]), "application/pdf"),
-      thumbnailUrl: bytesToDataURL(new Uint8Array([5, 6]), "application/pdf"),
     });
 
     const attachment = service.createAttachment(meta);

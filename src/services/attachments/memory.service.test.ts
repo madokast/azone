@@ -75,7 +75,6 @@ describe("MemoryAttachmentService", () => {
     const meta = await service.uploadAttachment({
       mimeType: "application/octet-stream",
       sourceUrl: bytesToDataURL(original, "application/octet-stream"),
-      thumbnailUrl: bytesToDataURL(original, "application/octet-stream"),
     });
 
     const fetched = service.createAttachment(meta);
@@ -94,7 +93,6 @@ describe("MemoryAttachmentService", () => {
     const meta = await service.uploadAttachment({
       mimeType: "application/octet-stream",
       sourceUrl: bytesToDataURL(randomBytes(8), "application/octet-stream"),
-      thumbnailUrl: bytesToDataURL(randomBytes(8), "application/octet-stream"),
     });
 
     const attachment = service.createAttachment(meta);
@@ -112,7 +110,6 @@ describe("MemoryAttachmentService", () => {
         service.uploadAttachment({
           mimeType: "application/octet-stream",
           sourceUrl: bytesToDataURL(bytes, "application/octet-stream"),
-          thumbnailUrl: bytesToDataURL(bytes, "application/octet-stream"),
         })
       )
     );
@@ -136,7 +133,6 @@ describe("MemoryAttachmentService", () => {
     const meta = await service.uploadAttachment({
       mimeType: "application/pdf",
       sourceUrl: bytesToDataURL(randomBytes(8), "application/pdf"),
-      thumbnailUrl: bytesToDataURL(randomBytes(8), "application/pdf"),
     });
 
     const attachment = service.createAttachment(meta);
@@ -157,7 +153,6 @@ describe("MemoryAttachmentService", () => {
     const meta = await service.uploadAttachment({
       mimeType: "image/png",
       sourceUrl: bytesToDataURL(bytes, "image/png"),
-      thumbnailUrl: bytesToDataURL(bytes, "image/png"),
     });
 
     const attachment = service.createAttachment(meta);

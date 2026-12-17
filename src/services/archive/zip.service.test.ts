@@ -122,14 +122,12 @@ describe("ZipArchiveService.exportPosts", () => {
       attachmentService,
     );
     const attachmentBytes = new Uint8Array([2, 4, 6, 8]);
-    const thumbnailBytes = new Uint8Array([1, 3, 5, 7]);
 
     await postService.createPost({
       content: "post with attachment",
       attachments: [{
         mimeType: "image/png",
         sourceUrl: bytesToDataURL(attachmentBytes, "image/png"),
-        thumbnailUrl: bytesToDataURL(thumbnailBytes, "image/png"),
       }],
     });
     const [post] = await postService.getLatestPosts(1);
@@ -158,7 +156,6 @@ describe("ZipArchiveService.exportPosts", () => {
     const attachmentFile = files.find(file => file.path === archiveAttachmentPath);
     expect(attachmentFile).toBeDefined();
     expectBytesEqual(attachmentFile!.data, attachmentBytes);
-    expect(Array.from(attachmentFile!.data)).not.toEqual(Array.from(thumbnailBytes));
   });
 
   it("should skip attachments that fail to load and record them in failed-attachments.txt", async () => {
@@ -174,7 +171,6 @@ describe("ZipArchiveService.exportPosts", () => {
       attachments: [{
         mimeType: "image/png",
         sourceUrl: bytesToDataURL(missingBytes, "image/png"),
-        thumbnailUrl: bytesToDataURL(missingBytes, "image/png"),
       }],
     });
     now = new Date("2025-01-01T12:34:57");
@@ -183,7 +179,6 @@ describe("ZipArchiveService.exportPosts", () => {
       attachments: [{
         mimeType: "image/png",
         sourceUrl: bytesToDataURL(goodBytes, "image/png"),
-        thumbnailUrl: bytesToDataURL(goodBytes, "image/png"),
       }],
     });
 

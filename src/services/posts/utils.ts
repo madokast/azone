@@ -52,7 +52,6 @@ export async function createRandomPosts(
 
           const randomAttachment: AttachmentUpload = {
             mimeType: isVideo ? 'video/mp4' : 'image/jpeg',
-            thumbnailUrl: `https://picsum.photos/seed/${j}/160/160`,
             sourceUrl: isVideo ?
               "https://mdn.alipayobjects.com/huamei_iwk9zp/afts/file/A*uYT7SZwhJnUAAAAAAAAAAAAADgCCAQ" :
               `https://picsum.photos/seed/${j}/1080/720`,

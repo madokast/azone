@@ -3,7 +3,7 @@ import { TextArea, Button, Space, Image, Grid, Tag } from 'antd-mobile';
 import { TextAreaRef } from 'antd-mobile/es/components/text-area';
 import { UploadOutline, PictureOutline, PlayOutline, DeleteOutline, GiftOutline } from 'antd-mobile-icons';
 import { CreatePostDto } from '../services/posts';
-import { isImageMimeType } from '../services/attachments';
+import { isImageMimeType, type AttachmentUpload } from '../services/attachments';
 import MediaView from './MediaView';
 import { unknowFileIcon } from '../assets';
 import { readableSize } from '../tools/readable-size';
@@ -106,10 +106,10 @@ export default function Publish({ onPublish, onChange, isPublished, resetIsPubli
     if (content.trim()) {
       setInBusy(true);
       try {
-        const publishAttachments = attachments.map((attachment) => {
-          const {id, ...rest} = attachment;
-          return rest;
-        });
+        const publishAttachments: AttachmentUpload[] = attachments.map((attachment) => ({
+          mimeType: attachment.mimeType,
+          sourceUrl: attachment.sourceUrl,
+        }));
         await onPublish({ content, attachments: publishAttachments });
       } finally {
         setInBusy(false);

@@ -13,7 +13,6 @@ export interface MetaAttachment {
 
 export type AttachmentUpload = {
   mimeType: string;
-  thumbnailUrl: string;
   sourceUrl: string;
 };
 
