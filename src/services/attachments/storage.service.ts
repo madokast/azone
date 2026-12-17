@@ -1,8 +1,8 @@
-import { attachmentIdToPath, isImageMimeType } from './utils';
+import { attachmentIdToPath } from './utils';
 import type { AttachmentService } from './service.interface';
 import { Attachment, type AttachmentUpload, type MetaAttachment } from './schema';
 import { generateId } from '../identifier';
-import { getPlaceholderThumbnailUrl, unknowFileIcon } from '../../assets';
+import { getPlaceholderThumbnailUrl } from '../../assets';
 import type { ObjectStorage } from '../object-storage/interface';
 
 
@@ -29,35 +29,6 @@ export class StorageAttachmentService implements AttachmentService {
             sourceUrl: '',
             storage: this.objectStorage,
         });
-    }
-
-    /**
-     * 迁移期旧接口，调用方迁移到 createAttachment() 后立即删除。
-     * 从持久化存储读取数据并创建新的 blob URL，所有权转交给调用方。
-     * 调用方使用完毕后须调用 attachment.dispose() 释放，
-     * 本服务不缓存返回的 URL，无法代为管理其生命周期。
-     */
-    async getAttachment(meta: MetaAttachment): Promise<Attachment> {
-        const path = attachmentIdToPath(meta.id, this.rootDir);
-        const stream = await this.objectStorage.get(path);
-        const blob = await new Response(stream).blob();
-        const sourceUrl = URL.createObjectURL(blob);
-        const thumbnailUrl = isImageMimeType(meta.mimeType)
-            ? URL.createObjectURL(blob)
-            : unknowFileIcon;
-        return new Attachment({
-            id: meta.id,
-            mimeType: meta.mimeType,
-            path,
-            thumbnailUrl,
-            sourceUrl,
-            storage: this.objectStorage,
-        });
-    }
-
-    /** 迁移期旧接口，调用方迁移到 createAttachment() 后立即删除。 */
-    async getAttachments(metas: MetaAttachment[]): Promise<Attachment[]> {
-        return Promise.all(metas.map(m => this.getAttachment(m)));
     }
 
     async deleteAttachment(id: string): Promise<void> {
