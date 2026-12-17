@@ -134,3 +134,7 @@
 - 将 Attachment 改为纯类型接口，拆出内部 AttachmentHandle 实现 loadThumbnail/loadSource；Memory/Storage 服务均通过 AttachmentHandle 创建句柄。
 - 清理 AttachmentUpload 未使用的 thumbnailUrl 字段；Publish 提交只传 mimeType/sourceUrl，移除随机附件与相关测试中的 thumbnailUrl 及归档测试无用 thumbnailBytes。
 - 统一附件加载失败 toast 文案为 Failed to load attachment，原始错误改由 console.error 记录（Viewer source、Post/Media thumbnail）。
+
+# 2026-12-17
+
+- 修复 Vercel 部署时 prepare 执行 git config 失败：新增 scripts/setup-git-hooks.mjs，仅在存在 .git 时设置 core.hooksPath，否则跳过；package.json prepare 改调用该脚本。
