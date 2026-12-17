@@ -13,6 +13,8 @@ export type MediaSlotValue = {
   postId: string;
   postContent: string;
   createdAt: string;
+  /** 由列表拥有的缩略图展示 URL，仅作为只读展示值。 */
+  thumbnailUrl?: string;
 };
 
 export type MediaSlotState = {
@@ -46,4 +48,18 @@ export function setFirstEmptyMediaSlot(
   return slots.map((slot, index) =>
     index === emptyIndex ? { ...slot, media } : slot
   );
+}
+
+export function setMediaSlotThumbnail(
+  slots: MediaSlotState[],
+  attachmentId: string,
+  thumbnailUrl: string
+): MediaSlotState[] {
+  let changed = false;
+  const nextSlots = slots.map((slot) => {
+    if (!slot.media || slot.media.attachment.id !== attachmentId) return slot;
+    changed = true;
+    return { ...slot, media: { ...slot.media, thumbnailUrl } };
+  });
+  return changed ? nextSlots : slots;
 }

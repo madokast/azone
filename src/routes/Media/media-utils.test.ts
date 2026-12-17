@@ -3,6 +3,7 @@ import {
   createEmptyMediaSlots,
   getMediaRefs,
   setFirstEmptyMediaSlot,
+  setMediaSlotThumbnail,
   type MediaSlotValue,
 } from "./media-utils.ts";
 import type { Post } from "../../services/posts";
@@ -65,5 +66,30 @@ describe("media utils", () => {
     expect(next[0].media).toEqual(media);
     expect(next[1].media).toBeUndefined();
     expect(next[2].media).toBeUndefined();
+  });
+
+  it("attaches a thumbnail hint to the matching media slot", () => {
+    const slots = createEmptyMediaSlots(2);
+    const media: MediaSlotValue = {
+      attachment: new Attachment({
+        id: "image-1",
+        mimeType: "image/png",
+        path: "attachments/image-1.dat",
+        thumbnailUrl: "blob:thumb",
+        sourceUrl: "blob:source",
+        storage: { get: async () => { throw new Error("not used in test"); } },
+      }),
+      postId: "post-1",
+      postContent: "hello",
+      createdAt: "2026-04-30T08:00:00.000Z",
+    };
+    const filled = setFirstEmptyMediaSlot(slots, media);
+
+    const next = setMediaSlotThumbnail(filled, "image-1", "blob:thumb");
+
+    expect(next[0].media?.thumbnailUrl).toBe("blob:thumb");
+    expect(next[1]).toBe(filled[1]);
+    expect(filled[0].media?.thumbnailUrl).toBeUndefined();
+    expect(setMediaSlotThumbnail(next, "missing", "blob:other")).toBe(next);
   });
 });

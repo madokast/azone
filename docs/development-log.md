@@ -117,3 +117,4 @@
 - 归档导出按附件粒度容错：统一结果数组使用 entry + data/error（互斥），单个附件加载失败时跳过并继续，失败清单写入 zip 根目录 failed-attachments.txt；仅致命导出异常向上抛出。
 - Post 列表迁移到 createAttachment/loadThumbnail 资源，移除 getAttachment/dispose 的占位替换逻辑；AttachmentViewer 增加只读 getThumbnailUrl 回调供列表提供缩略图内容。
 - 新增 getPlaceholderThumbnailUrl(mimeType) 统一图片/文件占位图，并用于 Post、AttachmentViewer 与附件服务懒句柄创建；AttachmentViewer 的缩略图回退改为占位图而非 legacy thumbnailUrl。
+- MediaSlotValue 增加列表拥有的只读 thumbnailUrl 展示字段，新增 setMediaSlotThumbnail 按附件 id 更新槽位缩略图 hint，并补充对应测试。
