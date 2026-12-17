@@ -8,6 +8,6 @@ export {
   unknowPicIcon,
 }
 
-export function getPlaceholderThumbnailUrl(mimeType: string): string {
+export function getPlaceholderThumbnailUrl(mimeType?: string): string {
   return isImageMimeType(mimeType) ? unknowPicIcon : unknowFileIcon;
 }

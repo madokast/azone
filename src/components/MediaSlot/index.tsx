@@ -16,65 +16,65 @@ const slotStyle: CSSProperties = {
 };
 
 function MediaSlot({ media, onClick }: MediaSlotProps) {
-  if (!media) {
-    return <div style={slotStyle} aria-hidden="true" />;
-  }
-
-  // 只有已加载的图片 thumbnailUrl 才直接交给 <img>；未加载图片、视频和文件显示占位图标，
-  // 避免把视频/PDF 的 blob 塞进图片解码器导致裂图。
-  const isImage = isImageMimeType(media.attachment.mimeType);
-  const hasLoadedThumbnail = isImage && media.thumbnailUrl !== undefined;
-  const placeholderUrl = getPlaceholderThumbnailUrl(media.attachment.mimeType);
-  const imageSrc = isImage ? (media.thumbnailUrl ?? placeholderUrl) : placeholderUrl;
+  // 已有 thumbnailUrl 就直接使用；否则按 mimeType 回退占位图：
+  // 完全未知/非图片显示 unknowFileIcon，已知是图片显示 unknowPicIcon。
+  const mimeType = media?.attachment.mimeType;
+  const isImage = isImageMimeType(mimeType);
+  const imageSrc = media?.thumbnailUrl ?? getPlaceholderThumbnailUrl(mimeType);
+  const imageStyle: CSSProperties = {
+    display: "block",
+    width: "100%",
+    height: "100%",
+    objectFit: isImage ? "cover" : "contain",
+    padding: isImage ? 0 : 16,
+    boxSizing: "border-box",
+  };
 
   return (
     <button
       type="button"
-      aria-label="Open media"
-      onClick={() => onClick?.(media)}
+      aria-label={media ? "Open media" : undefined}
+      aria-hidden={media ? undefined : true}
+      disabled={!media}
+      onClick={media ? () => onClick?.(media) : undefined}
       style={{
         ...slotStyle,
         position: "relative",
         display: "block",
         border: 0,
         padding: 0,
-        cursor: "pointer",
+        cursor: media ? "pointer" : "default",
       }}
     >
       <img
         src={imageSrc}
         alt=""
         draggable={false}
-        style={{
-          display: "block",
-          width: "100%",
-          height: "100%",
-          objectFit: hasLoadedThumbnail ? "cover" : "contain",
-          padding: hasLoadedThumbnail ? 0 : 16,
-          boxSizing: "border-box",
-        }}
+        style={imageStyle}
       />
-      <span
-        style={{
-          position: "absolute",
-          left: 0,
-          right: 0,
-          bottom: 0,
-          padding: "2px 4px",
-          boxSizing: "border-box",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          whiteSpace: "nowrap",
-          color: "#fff",
-          fontSize: 12,
-          lineHeight: "16px",
-          textAlign: "left",
-          background: "linear-gradient(transparent, rgba(0, 0, 0, 0.65))",
-          pointerEvents: "none",
-        }}
-      >
-        {media.postContent}
-      </span>
+      {media && (
+        <span
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            bottom: 0,
+            padding: "2px 4px",
+            boxSizing: "border-box",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+            color: "#fff",
+            fontSize: 12,
+            lineHeight: "16px",
+            textAlign: "left",
+            background: "linear-gradient(transparent, rgba(0, 0, 0, 0.65))",
+            pointerEvents: "none",
+          }}
+        >
+          {media.postContent}
+        </span>
+      )}
     </button>
   );
 }

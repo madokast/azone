@@ -5,6 +5,15 @@ import type { MediaSlotValue } from "../../routes/Media/media-utils.ts";
 import { Attachment } from "../../services/attachments";
 
 describe("MediaSlot", () => {
+  it("renders the unknown file icon for an empty media slot", () => {
+    const markup = renderToStaticMarkup(<MediaSlot />);
+
+    expect(markup).toContain('aria-hidden="true"');
+    expect(markup).toContain("disabled");
+    expect(markup).toContain('src="data:image/svg+xml');
+    expect(markup).toContain("object-fit:contain");
+  });
+
   it("renders post content as a single-line image caption", () => {
     const media: MediaSlotValue = {
       attachment: new Attachment({
@@ -69,10 +78,11 @@ describe("MediaSlot", () => {
     const markup = renderToStaticMarkup(<MediaSlot media={media} />);
 
     expect(markup).not.toContain('src="blob:thumb"');
-    expect(markup).toContain("object-fit:contain");
+    expect(markup).toContain('src="data:image/svg+xml');
+    expect(markup).toContain("object-fit:cover");
   });
 
-  it("renders the file icon for non-image attachments even when a thumbnail hint exists", () => {
+  it("uses the thumbnail hint for non-image attachments when provided", () => {
     const media: MediaSlotValue = {
       attachment: new Attachment({
         id: "file-1",
@@ -86,6 +96,27 @@ describe("MediaSlot", () => {
       postContent: "a pdf attachment",
       createdAt: "2026-04-30T08:00:00.000Z",
       thumbnailUrl: "blob:thumb",
+    };
+
+    const markup = renderToStaticMarkup(<MediaSlot media={media} />);
+
+    expect(markup).toContain('src="blob:thumb"');
+    expect(markup).toContain("object-fit:contain");
+  });
+
+  it("renders the file icon for non-image attachments without a thumbnail hint", () => {
+    const media: MediaSlotValue = {
+      attachment: new Attachment({
+        id: "file-2",
+        mimeType: "application/pdf",
+        path: "attachments/file-2.dat",
+        thumbnailUrl: "blob:thumb",
+        sourceUrl: "blob:source",
+        storage: { get: async () => { throw new Error("not used in test"); } },
+      }),
+      postId: "post-5",
+      postContent: "a pdf attachment",
+      createdAt: "2026-04-30T08:00:00.000Z",
     };
 
     const markup = renderToStaticMarkup(<MediaSlot media={media} />);
