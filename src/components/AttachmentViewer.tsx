@@ -51,8 +51,9 @@ class ViewerSession {
         return resource;
       })
       .catch((error) => {
+        console.error('Failed to load attachment source', error);
         if (!this.exited) {
-          showToast(`${error}`);
+          showToast('Failed to load attachment');
         }
         return undefined;
       })

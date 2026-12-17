@@ -117,9 +117,8 @@ export default function Media({ postService, attachmentService }: MediaProps) {
       thumbnailResourcesRef.current.set(attachment.id, resource);
       setSlotThumbnail(attachment.id, resource.url);
     }).catch((error) => {
-      if (isActiveRun(runId)) {
-        showToast(`${error}`);
-      }
+      console.error('Failed to load attachment thumbnail', error);
+      if (isActiveRun(runId)) showToast('Failed to load attachment');
     });
   }, [isActiveRun, setSlotThumbnail]);
 

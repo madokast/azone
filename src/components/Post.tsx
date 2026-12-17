@@ -40,7 +40,8 @@ export default function Post({ post, imageSize = "90px", attachmentService }: Po
         resources.push(resource);
         setThumbnailUrls(prev => ({ ...prev, [attachment.id]: resource.url }));
       }).catch((error) => {
-        if (!cancelled) showToast(`${error}`);
+        console.error('Failed to load attachment thumbnail', error);
+        if (!cancelled) showToast('Failed to load attachment');
       });
     }
 

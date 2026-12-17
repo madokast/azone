@@ -133,3 +133,4 @@
 - 新增 StorageAttachmentService 测试，覆盖 createAttachment 懒创建、上传后按需加载/释放资源、删除后加载失败及非图片静态缩略图行为。
 - 将 Attachment 改为纯类型接口，拆出内部 AttachmentHandle 实现 loadThumbnail/loadSource；Memory/Storage 服务均通过 AttachmentHandle 创建句柄。
 - 清理 AttachmentUpload 未使用的 thumbnailUrl 字段；Publish 提交只传 mimeType/sourceUrl，移除随机附件与相关测试中的 thumbnailUrl 及归档测试无用 thumbnailBytes。
+- 统一附件加载失败 toast 文案为 Failed to load attachment，原始错误改由 console.error 记录（Viewer source、Post/Media thumbnail）。
