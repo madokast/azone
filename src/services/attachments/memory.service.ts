@@ -2,7 +2,6 @@ import { attachmentIdToPath, attachmentPathToId } from './utils';
 import type { AttachmentService } from './service.interface';
 import { Attachment, type AttachmentStorage, type AttachmentUpload, type MetaAttachment } from './schema';
 import { generateId } from '../identifier';
-import { getPlaceholderThumbnailUrl } from '../../assets';
 
 interface StoredAttachment {
   mimeType: string;
@@ -50,18 +49,11 @@ export class MemoryAttachmentService implements AttachmentService {
   }
 
   /**
-   * 同步创建懒加载句柄：不读存储、不创建 URL；旧字段仅放占位图标。
-   * 新调用方通过 loadThumbnail()/loadSource() 按需加载并 release()。
+   * 同步创建懒加载句柄：不读存储、不创建 URL。
+   * 调用方通过 loadThumbnail()/loadSource() 按需加载并 release()。
    */
   createAttachment(meta: MetaAttachment): Attachment {
-    return new Attachment({
-      id: meta.id,
-      mimeType: meta.mimeType,
-      path: attachmentIdToPath(meta.id),
-      thumbnailUrl: getPlaceholderThumbnailUrl(meta.mimeType),
-      sourceUrl: '',
-      storage: this.storage,
-    }, this.url);
+    return new Attachment(meta, attachmentIdToPath(meta.id), this.storage, this.url);
   }
 
   deleteAttachment(id: string): Promise<void> {

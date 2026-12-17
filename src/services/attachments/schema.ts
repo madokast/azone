@@ -38,35 +38,30 @@ export type AttachmentUrl = {
   release(): void;
 };
 
+/**
+ * 附件运行时句柄：不持有任何已创建的 URL；
+ * 每次 loadThumbnail/loadSource 都读取存储并返回由调用方 release() 的资源。
+ */
 export class Attachment implements MetaAttachment {
   readonly id: string;
   readonly mimeType: string;
-  readonly path: string;
-  /** 迁移期兼容字段：旧调用方仍可直接读取；新调用方使用 loadThumbnail() */
-  readonly thumbnailUrl: string;
-  /** 迁移期兼容字段：旧调用方仍可直接读取；新调用方使用 loadSource() */
-  sourceUrl: string;
+  private readonly path: string;
   private readonly storage: AttachmentStorage;
   private readonly url: AttachmentURLProvider;
 
   constructor(
-    init: MetaAttachment & {
-      path: string;
-      thumbnailUrl: string;
-      sourceUrl: string;
-      storage: AttachmentStorage;
-    },
+    meta: MetaAttachment,
+    path: string,
+    storage: AttachmentStorage,
     url: AttachmentURLProvider = {
       createObjectURL: (blob) => URL.createObjectURL(blob),
       revokeObjectURL: (url) => URL.revokeObjectURL(url),
     },
   ) {
-    this.id = init.id;
-    this.mimeType = init.mimeType;
-    this.path = init.path;
-    this.thumbnailUrl = init.thumbnailUrl;
-    this.sourceUrl = init.sourceUrl;
-    this.storage = init.storage;
+    this.id = meta.id;
+    this.mimeType = meta.mimeType;
+    this.path = path;
+    this.storage = storage;
     this.url = url;
   }
 
@@ -107,9 +102,4 @@ export class Attachment implements MetaAttachment {
     };
   }
 
-  /** 迁移期旧清理入口：只释放旧字段持有的 URL，不影响新加载器返回的资源。 */
-  dispose(): void {
-    this.url.revokeObjectURL(this.thumbnailUrl);
-    this.url.revokeObjectURL(this.sourceUrl);
-  }
 }
