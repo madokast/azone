@@ -6,6 +6,8 @@ import MemoryObjectStorage from "../object-storage/memory.fs";
 import { MemoryAttachmentService } from "../attachments/memory.service";
 import { StorageAttachmentService } from "../attachments/storage.service";
 import type { AttachmentService } from "../attachments";
+import type { ObjectStorage } from "../object-storage/interface";
+import { PostDeleteError } from "./errors";
 
 type TestNowState = {
     value: Date
@@ -311,22 +313,99 @@ describe("StoragePostService.deletePost", () => {
         await expect(service.getLatestPosts(10)).resolves.toEqual([]);
     });
 
-    it("should keep the post when deleting an attachment fails", async () => {
+    it("should collect all attachment failures and keep the post", async () => {
         const nowState = { value: new Date("2025-01-01T12:00:00") };
         const objectStorage = new MemoryObjectStorage();
+        let uploadCount = 0;
         const attachmentService: AttachmentService = {
             createAttachment: () => { throw new Error("Not implemented"); },
-            uploadAttachment: async () => ({ id: "attachment-1", mimeType: "text/plain" }),
-            deleteAttachment: async () => { throw new Error("attachment delete failed"); },
+            uploadAttachment: async () => ({
+                id: `attachment-${++uploadCount}`,
+                mimeType: "text/plain",
+            }),
+            deleteAttachment: async (attachmentId) => {
+                throw new Error(`delete failed: ${attachmentId}`);
+            },
         };
         const service = new StoragePostService("posts", objectStorage, attachmentService, () => nowState.value);
+        await service.createPost({
+            content: "keep",
+            attachments: [
+                { mimeType: "text/plain", sourceUrl: "data:text/plain;base64,a2VlcA==" },
+                { mimeType: "text/plain", sourceUrl: "data:text/plain;base64,a2VlcDI=" },
+            ],
+        });
+        const [post] = await service.getLatestPosts(1);
+
+        const caught = await service.deletePost(post.id).catch(error => error);
+        expect(caught).toBeInstanceOf(PostDeleteError);
+        const error = caught as PostDeleteError;
+        expect(error.stage).toBe("attachment");
+        expect(error.postId).toBe(post.id);
+        expect(error.cause).toBeUndefined();
+        expect(error.attachmentFailures).toHaveLength(2);
+        expect(error.attachmentFailures!.map(failure => failure.id)).toEqual(["attachment-1", "attachment-2"]);
+        for (const failure of error.attachmentFailures!) {
+            expect(failure.cause).toBeInstanceOf(Error);
+            expect((failure.cause as Error).message).toBe(`delete failed: ${failure.id}`);
+        }
+        expect((await service.getLatestPosts(10)).map(p => p.id)).toEqual([post.id]);
+    });
+
+    it("should wrap post load failures in the load stage", async () => {
+        const objectStorage = new MemoryObjectStorage();
+        const service = new StoragePostService(
+            "posts",
+            objectStorage,
+            new MemoryAttachmentService(),
+            () => new Date("2025-01-01T12:00:00"),
+        );
+        const missingId = "20250101-120000-aaaaaa";
+
+        const caught = await service.deletePost(missingId).catch(error => error);
+        expect(caught).toBeInstanceOf(PostDeleteError);
+        const error = caught as PostDeleteError;
+        expect(error.stage).toBe("load");
+        expect(error.postId).toBe(missingId);
+        expect(error.attachmentFailures).toBeUndefined();
+        expect(error.cause).toBeInstanceOf(Error);
+        expect((error.cause as Error).message).toMatch(/not found/i);
+    });
+
+    it("should wrap post object deletion failures in the post stage", async () => {
+        const backingStorage = new MemoryObjectStorage();
+        const postDeleteError = new Error("post object delete failed");
+        const objectStorage: ObjectStorage = {
+            get: path => backingStorage.get(path),
+            put: (path, data) => backingStorage.put(path, data),
+            list: prefix => backingStorage.list(prefix),
+            delete: async path => {
+                if (path.startsWith("posts/")) throw postDeleteError;
+                await backingStorage.delete(path);
+            },
+        };
+        const attachmentService = new StorageAttachmentService("attachments", backingStorage);
+        const service = new StoragePostService(
+            "posts",
+            objectStorage,
+            attachmentService,
+            () => new Date("2025-01-01T12:00:00"),
+        );
         await service.createPost({
             content: "keep",
             attachments: [{ mimeType: "text/plain", sourceUrl: "data:text/plain;base64,a2VlcA==" }],
         });
         const [post] = await service.getLatestPosts(1);
+        const attachmentId = post.attachments![0].id;
 
-        await expect(service.deletePost(post.id)).rejects.toThrow("attachment delete failed");
+        const caught = await service.deletePost(post.id).catch(error => error);
+        expect(caught).toBeInstanceOf(PostDeleteError);
+        const error = caught as PostDeleteError;
+        expect(error.stage).toBe("post");
+        expect(error.postId).toBe(post.id);
+        expect(error.cause).toBe(postDeleteError);
+        expect(error.attachmentFailures).toBeUndefined();
+        await expect(backingStorage.get(`attachments/${attachmentId}.dat`)).rejects.toThrow(/not found/i);
         expect((await service.getLatestPosts(10)).map(p => p.id)).toEqual([post.id]);
     });
 });

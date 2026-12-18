@@ -3,6 +3,7 @@ import { extractYYYYMMDD, generateId } from '../identifier';
 import { formatDate } from './utils';
 import { ObjectStorage } from '../object-storage/interface';
 import { AttachmentService } from '../attachments';
+import { PostDeleteError } from './errors';
 
 // 统一时间来源的类型，便于在生产环境用真实时间、在测试中注入可控时间。
 export type Clock = () => Date;
@@ -59,13 +60,33 @@ export default class StoragePostService implements PostService {
 
     public async deletePost(id: string): Promise<void> {
         const path = this.getPath(id);
-        const post = await this.loadPost(path);
+
+        let post: Post;
+        try {
+            post = await this.loadPost(path);
+        } catch (cause) {
+            throw new PostDeleteError("load", id, { cause });
+        }
 
         // 先删关联附件，全部成功后再删帖子：附件删除失败时保留帖子，避免留下无法追踪的附件。
-        await Promise.all(
-            (post.attachments ?? []).map(attachment => this.attachmentService.deleteAttachment(attachment.id))
+        const attachments = post.attachments ?? [];
+        const results = await Promise.allSettled(
+            attachments.map(async attachment => this.attachmentService.deleteAttachment(attachment.id))
         );
-        await this.objectStorage.delete(path);
+        const attachmentFailures = results.flatMap((result, index) =>
+            result.status === "rejected"
+                ? [{ id: attachments[index].id, cause: result.reason }]
+                : []
+        );
+        if (attachmentFailures.length > 0) {
+            throw new PostDeleteError("attachment", id, { attachmentFailures });
+        }
+
+        try {
+            await this.objectStorage.delete(path);
+        } catch (cause) {
+            throw new PostDeleteError("post", id, { cause });
+        }
     }
 
     // 直接从 ObjectStorage 按 yyyy/mm/dd 倒序遍历，凑够 limit 条立即返回。

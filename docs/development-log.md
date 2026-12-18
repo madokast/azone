@@ -148,3 +148,7 @@
 - 补充注释说明加密边界：仅保护远端对象内容，本机 IndexedDB、配置与导出配置为明文；改密码不迁移、不重加密旧对象。
 - 修复 S3 对象列表超过单页上限时漏项：`S3ObjectStorage.list` 按 ListObjectsV2 的 `IsTruncated`/`NextContinuationToken` 逐页循环并原样回传 `ContinuationToken`，汇总所有页的 `Contents` 与 `CommonPrefixes`；对截断但缺少 token 或 token 重复的异常响应显式报错。测试用 S3 mock 支持分页，并补充分页遍历与异常响应用例。
 - 修复 `deletePost` 删除帖子后残留关联附件：`StoragePostService` 与 `MemoryPostService` 现在先根据帖子读取 `attachments` 元数据，调用 `AttachmentService.deleteAttachment` 删除每个关联附件，全部成功后再删除帖子对象或从内存移除；若附件删除失败则保留帖子并向上抛错，避免帖子消失后附件失去关联。补充级联删除、无附件帖子及附件删除失败保留帖子的测试。
+
+# 2026-12-19
+
+- 为 `deletePost` 增加分阶段异常包装：新增 `PostDeleteError`（含 `stage`、`postId`、`cause`、`attachmentFailures`）并从 posts 服务导出；`StoragePostService` 将读取帖子、删除附件、删除帖子对象分别归入 `load`、`attachment`、`post` 阶段，`MemoryPostService` 的附件删除同步归入 `attachment` 阶段。附件删除改用 `Promise.allSettled` 汇总全部失败附件及原因，`PostService` 接口文档补充异常契约，并补充异常类、各阶段及多附件失败测试。

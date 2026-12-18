@@ -3,6 +3,7 @@ import { generateId } from '../identifier';
 import { formatDate } from './utils';
 import { MemoryAttachmentService } from '../attachments/memory.service';
 import type { AttachmentService } from '../attachments';
+import { PostDeleteError } from './errors';
 
 type Clock = () => Date;
 
@@ -48,9 +49,19 @@ export class MemoryPostService implements PostService {
     if (!post) return;
 
     // 与 Storage 实现保持一致：先删附件，全部成功后再移除帖子。
-    await Promise.all(
-      (post.attachments ?? []).map(attachment => this.attachmentService.deleteAttachment(attachment.id))
+    const attachments = post.attachments ?? [];
+    const results = await Promise.allSettled(
+      attachments.map(async attachment => this.attachmentService.deleteAttachment(attachment.id))
     );
+    const attachmentFailures = results.flatMap((result, index) =>
+      result.status === "rejected"
+        ? [{ id: attachments[index].id, cause: result.reason }]
+        : []
+    );
+    if (attachmentFailures.length > 0) {
+      throw new PostDeleteError("attachment", id, { attachmentFailures });
+    }
+
     this.posts = this.posts.filter(candidate => candidate.id !== id);
   }
 

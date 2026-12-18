@@ -4,6 +4,7 @@ import { MemoryPostService } from "./memory.service";
 import { formatDate } from "./utils";
 import type { AttachmentService, Attachment, AttachmentURLProvider, MetaAttachment, AttachmentUpload } from "../attachments";
 import { MemoryAttachmentService } from "../attachments/memory.service";
+import { PostDeleteError } from "./errors";
 
 type TestNowState = {
   value: Date
@@ -462,21 +463,39 @@ describe("MemoryPostService.deletePost", () => {
     await expect(service.getLatestPosts(10)).resolves.toEqual([]);
   });
 
-  it("should keep the post when deleting an attachment fails", async () => {
+  it("should collect all attachment failures and keep the post", async () => {
     const delegate = new MemoryAttachmentService();
     const attachmentService: AttachmentService = {
       createAttachment: meta => delegate.createAttachment(meta),
       uploadAttachment: upload => delegate.uploadAttachment(upload),
-      deleteAttachment: async () => { throw new Error("attachment delete failed"); },
+      deleteAttachment: async (attachmentId) => {
+        throw new Error(`delete failed: ${attachmentId}`);
+      },
     };
     const service = new MemoryPostService(() => new Date("2025-01-01T12:00:00"), attachmentService);
     await service.createPost({
       content: "keep",
-      attachments: [{ mimeType: "text/plain", sourceUrl: "data:text/plain;base64,a2VlcA==" }],
+      attachments: [
+        { mimeType: "text/plain", sourceUrl: "data:text/plain;base64,a2VlcA==" },
+        { mimeType: "text/plain", sourceUrl: "data:text/plain;base64,a2VlcDI=" },
+      ],
     });
     const [post] = await service.getLatestPosts(1);
 
-    await expect(service.deletePost(post.id)).rejects.toThrow("attachment delete failed");
+    const caught = await service.deletePost(post.id).catch(error => error);
+    expect(caught).toBeInstanceOf(PostDeleteError);
+    const error = caught as PostDeleteError;
+    expect(error.stage).toBe("attachment");
+    expect(error.postId).toBe(post.id);
+    expect(error.cause).toBeUndefined();
+    expect(error.attachmentFailures).toHaveLength(2);
+    expect(error.attachmentFailures!.map(failure => failure.id)).toEqual(
+      post.attachments!.map(attachment => attachment.id)
+    );
+    for (const failure of error.attachmentFailures!) {
+      expect(failure.cause).toBeInstanceOf(Error);
+      expect((failure.cause as Error).message).toBe(`delete failed: ${failure.id}`);
+    }
     expect((await service.getLatestPosts(10)).map(candidate => candidate.id)).toEqual([post.id]);
   });
 });

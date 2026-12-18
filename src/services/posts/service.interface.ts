@@ -5,7 +5,9 @@ export default interface PostService {
 
   /**
    * 删除帖子及其关联附件（附件归该帖子所有）。
-   * 先删附件，全部成功后再删帖子；附件删除失败时抛出错误并保留帖子。
+   * 先删附件，全部成功后再删帖子；失败时抛出 `PostDeleteError`，
+   * 由 `stage`（load / attachment / post）标明失败阶段，
+   * 由 `cause` 或 `attachmentFailures` 保留原始错误。
    */
   deletePost(id: string): Promise<void>;
 
