@@ -59,6 +59,12 @@ export default class StoragePostService implements PostService {
 
     public async deletePost(id: string): Promise<void> {
         const path = this.getPath(id);
+        const post = await this.loadPost(path);
+
+        // 先删关联附件，全部成功后再删帖子：附件删除失败时保留帖子，避免留下无法追踪的附件。
+        await Promise.all(
+            (post.attachments ?? []).map(attachment => this.attachmentService.deleteAttachment(attachment.id))
+        );
         await this.objectStorage.delete(path);
     }
 

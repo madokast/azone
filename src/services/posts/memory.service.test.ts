@@ -414,3 +414,69 @@ describe("MemoryPostService.getPostsBefore", () => {
     expect(extractDate(posts[0].id)).toStrictEqual(date1);
   })
 })
+
+describe("MemoryPostService.deletePost", () => {
+  it("should delete the post and its attachments without touching other posts", async () => {
+    const { provider } = createTrackedURLProvider();
+    const attachmentService = new MemoryAttachmentService(provider);
+    const nowState = { value: new Date("2025-01-01T12:00:00") };
+    const service = new MemoryPostService(() => nowState.value, attachmentService);
+
+    await service.createPost({
+      content: "target",
+      attachments: [
+        { mimeType: "text/plain", sourceUrl: "data:text/plain;base64,dGFyZ2V0LTE=" },
+        { mimeType: "text/plain", sourceUrl: "data:text/plain;base64,dGFyZ2V0LTI=" },
+      ],
+    });
+    nowState.value = new Date("2025-01-01T12:00:01");
+    await service.createPost({
+      content: "other",
+      attachments: [{ mimeType: "text/plain", sourceUrl: "data:text/plain;base64,b3RoZXI=" }],
+    });
+
+    const posts = await service.getLatestPosts(10);
+    const target = posts.find(post => post.content === "target")!;
+    const other = posts.find(post => post.content === "other")!;
+    expect(target.attachments).toHaveLength(2);
+
+    await service.deletePost(target.id);
+
+    const remaining = await service.getLatestPosts(10);
+    expect(remaining.map(post => post.id)).toEqual([other.id]);
+    for (const attachment of target.attachments!) {
+      await expect(attachmentService.createAttachment(attachment).loadSource()).rejects.toThrow(/not found/i);
+    }
+    const otherSource = await attachmentService.createAttachment(other.attachments![0]).loadSource();
+    expect(otherSource.url).toBeTruthy();
+    otherSource.release();
+  });
+
+  it("should delete a post without attachments", async () => {
+    const { service } = createMemoryPostServiceForTest(new Date("2025-01-01T12:00:00"));
+    await service.createPost({ content: "plain" });
+    const [post] = await service.getLatestPosts(1);
+
+    await service.deletePost(post.id);
+
+    await expect(service.getLatestPosts(10)).resolves.toEqual([]);
+  });
+
+  it("should keep the post when deleting an attachment fails", async () => {
+    const delegate = new MemoryAttachmentService();
+    const attachmentService: AttachmentService = {
+      createAttachment: meta => delegate.createAttachment(meta),
+      uploadAttachment: upload => delegate.uploadAttachment(upload),
+      deleteAttachment: async () => { throw new Error("attachment delete failed"); },
+    };
+    const service = new MemoryPostService(() => new Date("2025-01-01T12:00:00"), attachmentService);
+    await service.createPost({
+      content: "keep",
+      attachments: [{ mimeType: "text/plain", sourceUrl: "data:text/plain;base64,a2VlcA==" }],
+    });
+    const [post] = await service.getLatestPosts(1);
+
+    await expect(service.deletePost(post.id)).rejects.toThrow("attachment delete failed");
+    expect((await service.getLatestPosts(10)).map(candidate => candidate.id)).toEqual([post.id]);
+  });
+});

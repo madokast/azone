@@ -4,6 +4,8 @@ import type { Clock } from "./storage.service";
 import { extractDate } from "../identifier";
 import MemoryObjectStorage from "../object-storage/memory.fs";
 import { MemoryAttachmentService } from "../attachments/memory.service";
+import { StorageAttachmentService } from "../attachments/storage.service";
+import type { AttachmentService } from "../attachments";
 
 type TestNowState = {
     value: Date
@@ -258,3 +260,73 @@ describe("StoragePostService.getPostsBefore", () => {
         expect(extractDate(posts[0].id)).toStrictEqual(date1);
     })
 })
+
+describe("StoragePostService.deletePost", () => {
+    function createService(initialNow: Date = new Date("2025-01-01T12:00:00")) {
+        const nowState = { value: initialNow };
+        const objectStorage = new MemoryObjectStorage();
+        const attachmentService = new StorageAttachmentService("attachments", objectStorage);
+        const service = new StoragePostService("posts", objectStorage, attachmentService, () => nowState.value);
+        return { service, objectStorage, nowState };
+    }
+
+    it("should delete the post and its attachments without touching other posts", async () => {
+        const { service, objectStorage, nowState } = createService();
+
+        await service.createPost({
+            content: "target",
+            attachments: [
+                { mimeType: "text/plain", sourceUrl: "data:text/plain;base64,dGFyZ2V0LTE=" },
+                { mimeType: "text/plain", sourceUrl: "data:text/plain;base64,dGFyZ2V0LTI=" },
+            ],
+        });
+        nowState.value = new Date("2025-01-01T12:00:01");
+        await service.createPost({
+            content: "other",
+            attachments: [{ mimeType: "text/plain", sourceUrl: "data:text/plain;base64,b3RoZXI=" }],
+        });
+
+        const posts = await service.getLatestPosts(10);
+        const target = posts.find(post => post.content === "target")!;
+        const other = posts.find(post => post.content === "other")!;
+        expect(target.attachments).toHaveLength(2);
+
+        await service.deletePost(target.id);
+
+        const remaining = await service.getLatestPosts(10);
+        expect(remaining.map(post => post.id)).toEqual([other.id]);
+        for (const attachment of target.attachments!) {
+            await expect(objectStorage.get(`attachments/${attachment.id}.dat`)).rejects.toThrow(/not found/i);
+        }
+        await expect(objectStorage.get(`attachments/${other.attachments![0].id}.dat`)).resolves.toBeDefined();
+    });
+
+    it("should delete a post without attachments", async () => {
+        const { service } = createService();
+        await service.createPost({ content: "plain" });
+        const [post] = await service.getLatestPosts(1);
+
+        await service.deletePost(post.id);
+
+        await expect(service.getLatestPosts(10)).resolves.toEqual([]);
+    });
+
+    it("should keep the post when deleting an attachment fails", async () => {
+        const nowState = { value: new Date("2025-01-01T12:00:00") };
+        const objectStorage = new MemoryObjectStorage();
+        const attachmentService: AttachmentService = {
+            createAttachment: () => { throw new Error("Not implemented"); },
+            uploadAttachment: async () => ({ id: "attachment-1", mimeType: "text/plain" }),
+            deleteAttachment: async () => { throw new Error("attachment delete failed"); },
+        };
+        const service = new StoragePostService("posts", objectStorage, attachmentService, () => nowState.value);
+        await service.createPost({
+            content: "keep",
+            attachments: [{ mimeType: "text/plain", sourceUrl: "data:text/plain;base64,a2VlcA==" }],
+        });
+        const [post] = await service.getLatestPosts(1);
+
+        await expect(service.deletePost(post.id)).rejects.toThrow("attachment delete failed");
+        expect((await service.getLatestPosts(10)).map(p => p.id)).toEqual([post.id]);
+    });
+});

@@ -2,6 +2,11 @@ import type { Post, CreatePostDto } from './schema';
 
 export default interface PostService {
   createPost(postData: CreatePostDto): Promise<void>;
+
+  /**
+   * 删除帖子及其关联附件（附件归该帖子所有）。
+   * 先删附件，全部成功后再删帖子；附件删除失败时抛出错误并保留帖子。
+   */
   deletePost(id: string): Promise<void>;
 
   /**

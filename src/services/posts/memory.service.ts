@@ -43,9 +43,15 @@ export class MemoryPostService implements PostService {
     return Promise.resolve();
   }
 
-  deletePost(id: string): Promise<void> {
-    this.posts = this.posts.filter(post => post.id !== id);
-    return Promise.resolve();
+  async deletePost(id: string): Promise<void> {
+    const post = this.posts.find(candidate => candidate.id === id);
+    if (!post) return;
+
+    // 与 Storage 实现保持一致：先删附件，全部成功后再移除帖子。
+    await Promise.all(
+      (post.attachments ?? []).map(attachment => this.attachmentService.deleteAttachment(attachment.id))
+    );
+    this.posts = this.posts.filter(candidate => candidate.id !== id);
   }
 
   getLatestPosts(limit: number): Promise<Post[]> {
