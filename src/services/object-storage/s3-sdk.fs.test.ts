@@ -52,7 +52,40 @@ function parseS3Path(requestUrl: string): { bucket: string; key: string; searchP
     };
 }
 
-function listObjectsXml(objects: Map<string, Buffer>, prefix: string, delimiter: string | null): string {
+type S3MockOptions = {
+    listPageSize?: number;
+    omitNextContinuationToken?: boolean;
+    repeatContinuationToken?: boolean;
+};
+
+type ListEntry = {
+    kind: "file" | "folder";
+    path: string;
+};
+
+type ListPage = {
+    files: string[];
+    folders: string[];
+    isTruncated: boolean;
+    nextContinuationToken?: string;
+};
+
+const DEFAULT_LIST_PAGE_SIZE = 1000;
+
+function encodeListContinuationToken(offset: number): string {
+    return Buffer.from(`list-offset:${offset}`, "utf8").toString("base64url");
+}
+
+function decodeListContinuationToken(token: string): number | undefined {
+    const decoded = Buffer.from(token, "base64url").toString("utf8");
+    const prefix = "list-offset:";
+    if (!decoded.startsWith(prefix)) return undefined;
+
+    const offset = Number(decoded.slice(prefix.length));
+    return Number.isInteger(offset) && offset >= 0 ? offset : undefined;
+}
+
+function getListEntries(objects: Map<string, Buffer>, prefix: string, delimiter: string | null): ListEntry[] {
     const files: string[] = [];
     const folders = new Set<string>();
 
@@ -70,18 +103,44 @@ function listObjectsXml(objects: Map<string, Buffer>, prefix: string, delimiter:
     }
 
     return [
+        ...files.map(path => ({ kind: "file" as const, path })),
+        ...Array.from(folders, path => ({ kind: "folder" as const, path })),
+    ].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
+}
+
+function buildListPage(entries: ListEntry[], pageSize: number, offset: number, omitNextContinuationToken: boolean): ListPage {
+    const end = offset + pageSize;
+    const pageEntries = entries.slice(offset, end);
+    const isTruncated = end < entries.length;
+
+    return {
+        files: pageEntries.filter(entry => entry.kind === "file").map(entry => entry.path),
+        folders: pageEntries.filter(entry => entry.kind === "folder").map(entry => entry.path),
+        isTruncated,
+        nextContinuationToken: isTruncated && !omitNextContinuationToken ? encodeListContinuationToken(end) : undefined,
+    };
+}
+
+function listObjectsXml(prefix: string, delimiter: string | null, page: ListPage, pageSize: number): string {
+    return [
         `<?xml version="1.0" encoding="UTF-8"?>`,
         `<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">`,
         `<Name>${escapeXml(BUCKET)}</Name>`,
         `<Prefix>${escapeXml(prefix)}</Prefix>`,
         `<Delimiter>${escapeXml(delimiter ?? "")}</Delimiter>`,
-        ...files.map(key => `<Contents><Key>${escapeXml(key)}</Key></Contents>`),
-        ...Array.from(folders).map(prefix => `<CommonPrefixes><Prefix>${escapeXml(prefix)}</Prefix></CommonPrefixes>`),
+        `<MaxKeys>${pageSize}</MaxKeys>`,
+        `<KeyCount>${page.files.length + page.folders.length}</KeyCount>`,
+        `<IsTruncated>${page.isTruncated}</IsTruncated>`,
+        ...(page.nextContinuationToken
+            ? [`<NextContinuationToken>${escapeXml(page.nextContinuationToken)}</NextContinuationToken>`]
+            : []),
+        ...page.files.map(key => `<Contents><Key>${escapeXml(key)}</Key></Contents>`),
+        ...page.folders.map(folder => `<CommonPrefixes><Prefix>${escapeXml(folder)}</Prefix></CommonPrefixes>`),
         `</ListBucketResult>`,
     ].join("");
 }
 
-async function createS3MockServer(): Promise<{ server: Server; endpoint: string }> {
+async function createS3MockServer(options: S3MockOptions = {}): Promise<{ server: Server; endpoint: string }> {
     const objects = new Map<string, Buffer>();
 
     const server = createServer(async (request, response) => {
@@ -100,11 +159,24 @@ async function createS3MockServer(): Promise<{ server: Server; endpoint: string 
             }
 
             if (request.method === "GET" && searchParams.get("list-type") === "2") {
-                writeXml(response, 200, listObjectsXml(
-                    objects,
-                    searchParams.get("prefix") ?? "",
-                    searchParams.get("delimiter"),
-                ));
+                const prefix = searchParams.get("prefix") ?? "";
+                const delimiter = searchParams.get("delimiter");
+                const continuationToken = searchParams.get("continuation-token") ?? undefined;
+                const offset = continuationToken === undefined
+                    ? 0
+                    : decodeListContinuationToken(continuationToken);
+                if (offset === undefined) {
+                    writeS3Error(response, 400, "InvalidArgument");
+                    return;
+                }
+
+                const pageSize = options.listPageSize ?? DEFAULT_LIST_PAGE_SIZE;
+                const entries = getListEntries(objects, prefix, delimiter);
+                const page = buildListPage(entries, pageSize, offset, options.omitNextContinuationToken ?? false);
+                if (options.repeatContinuationToken && page.isTruncated && continuationToken !== undefined) {
+                    page.nextContinuationToken = continuationToken;
+                }
+                writeXml(response, 200, listObjectsXml(prefix, delimiter, page, pageSize));
                 return;
             }
 
@@ -156,18 +228,28 @@ describe("S3ObjectStorage backed by AWS SDK", () => {
     let server: Server | undefined;
     let endpoint = "";
 
-    beforeEach(async () => {
-        const mock = await createS3MockServer();
+    async function stopServer(): Promise<void> {
+        if (!server) return;
+        const current = server;
+        server = undefined;
+        await new Promise<void>((resolve, reject) => {
+            current.close(error => error ? reject(error) : resolve());
+        });
+    }
+
+    async function startServer(options?: S3MockOptions): Promise<void> {
+        await stopServer();
+        const mock = await createS3MockServer(options);
         server = mock.server;
         endpoint = mock.endpoint;
+    }
+
+    beforeEach(async () => {
+        await startServer();
     });
 
     afterEach(async () => {
-        if (!server) return;
-        await new Promise<void>((resolve, reject) => {
-            server!.close(error => error ? reject(error) : resolve());
-        });
-        server = undefined;
+        await stopServer();
     });
 
     it("should put and get object data through an S3-compatible endpoint", async () => {
@@ -193,6 +275,53 @@ describe("S3ObjectStorage backed by AWS SDK", () => {
             "posts/root.json",
             "posts/2026/",
         ]);
+    });
+
+    it("should follow continuation tokens when listing spans multiple pages", async () => {
+        await startServer({ listPageSize: 2 });
+        const storage = createS3ObjectStorage(createTestConfig(endpoint));
+
+        await storage.put("posts/root-a.json", streamFromString("a"));
+        await storage.put("posts/root-b.json", streamFromString("b"));
+        await storage.put("posts/root-c.json", streamFromString("c"));
+        await storage.put("posts/2024/01/item.json", streamFromString("2024"));
+        await storage.put("posts/2025/01/item.json", streamFromString("2025"));
+        await storage.put("posts/2026/01/item.json", streamFromString("2026"));
+
+        await expect(storage.list("posts/")).resolves.toEqual([
+            "posts/root-a.json",
+            "posts/root-b.json",
+            "posts/root-c.json",
+            "posts/2024/",
+            "posts/2025/",
+            "posts/2026/",
+        ]);
+    });
+
+    it("should fail when a truncated response has no next continuation token", async () => {
+        await startServer({ listPageSize: 2, omitNextContinuationToken: true });
+        const storage = createS3ObjectStorage(createTestConfig(endpoint));
+
+        await storage.put("posts/root-a.json", streamFromString("a"));
+        await storage.put("posts/root-b.json", streamFromString("b"));
+        await storage.put("posts/root-c.json", streamFromString("c"));
+
+        await expect(storage.list("posts/")).rejects.toThrow(
+            "S3 ListObjectsV2 returned IsTruncated=true without NextContinuationToken"
+        );
+    });
+
+    it("should fail when a continuation token repeats", async () => {
+        await startServer({ listPageSize: 1, repeatContinuationToken: true });
+        const storage = createS3ObjectStorage(createTestConfig(endpoint));
+
+        await storage.put("posts/root-a.json", streamFromString("a"));
+        await storage.put("posts/root-b.json", streamFromString("b"));
+        await storage.put("posts/root-c.json", streamFromString("c"));
+
+        await expect(storage.list("posts/")).rejects.toThrow(
+            "S3 ListObjectsV2 returned a repeated NextContinuationToken"
+        );
     });
 
     it("should delete object data from an S3-compatible endpoint", async () => {

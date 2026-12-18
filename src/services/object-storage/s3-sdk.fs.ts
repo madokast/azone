@@ -51,25 +51,43 @@ export class S3ObjectStorage implements ObjectStorage {
 
     public async list(prefix: string): Promise<string[]> {
         mustEndWithSlash(prefix);
-        const r = await this.client.send(new ListObjectsV2Command({
-            Bucket: this.config.bucket,
-            Prefix: prefix,
-            Delimiter: "/"
-        }));
 
-        const paths: string[] = []
+        const files = new Set<string>();
+        const folders = new Set<string>();
+        const seenTokens = new Set<string>();
+        let continuationToken: string | undefined;
 
-        const files: string[] = (r.Contents || [])
-            .filter(obj => obj.Key && obj.Key !== prefix) // 排除目录本身
-            .map(obj => obj.Key!);
-        paths.push(...files);
+        // ListObjectsV2 单页最多返回 1000 个条目（Contents 与 CommonPrefixes 合计），
+        // 必须按 IsTruncated/NextContinuationToken 逐页遍历；token 不透明，原样回传。
+        while (true) {
+            const r = await this.client.send(new ListObjectsV2Command({
+                Bucket: this.config.bucket,
+                Prefix: prefix,
+                Delimiter: "/",
+                ...(continuationToken ? { ContinuationToken: continuationToken } : {}),
+            }));
 
-        const folders: string[] = (r.CommonPrefixes || [])
-            .filter(p => p.Prefix)
-            .map(p => p.Prefix!);
-        paths.push(...folders);
+            for (const obj of r.Contents ?? []) {
+                if (obj.Key && obj.Key !== prefix) files.add(obj.Key); // 排除目录本身
+            }
+            for (const commonPrefix of r.CommonPrefixes ?? []) {
+                if (commonPrefix.Prefix) folders.add(commonPrefix.Prefix);
+            }
 
-        return paths;
+            if (!r.IsTruncated) break;
+
+            const nextToken = r.NextContinuationToken;
+            if (!nextToken) {
+                throw new Error(`S3 ListObjectsV2 returned IsTruncated=true without NextContinuationToken for prefix: ${JSON.stringify(prefix)}`);
+            }
+            if (seenTokens.has(nextToken)) {
+                throw new Error(`S3 ListObjectsV2 returned a repeated NextContinuationToken for prefix: ${JSON.stringify(prefix)}`);
+            }
+            seenTokens.add(nextToken);
+            continuationToken = nextToken;
+        }
+
+        return [...files, ...folders];
     }
 }
 

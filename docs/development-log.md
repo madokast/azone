@@ -146,3 +146,4 @@
 - 恢复 PostService、identifier 与 MemoryPostService 的原有简洁注释，不再把默认字符串排序展开成码元术语；仅保留 Storage 用原生比较替代 localeCompare 的修复和分页对拍测试。
 - 进一步简化帖子降序排序：日志/目录/帖子路径直接使用原生 `sort().reverse()`，移除 `compareDescending` 辅助。
 - 补充注释说明加密边界：仅保护远端对象内容，本机 IndexedDB、配置与导出配置为明文；改密码不迁移、不重加密旧对象。
+- 修复 S3 对象列表超过单页上限时漏项：`S3ObjectStorage.list` 按 ListObjectsV2 的 `IsTruncated`/`NextContinuationToken` 逐页循环并原样回传 `ContinuationToken`，汇总所有页的 `Contents` 与 `CommonPrefixes`；对截断但缺少 token 或 token 重复的异常响应显式报错。测试用 S3 mock 支持分页，并补充分页遍历与异常响应用例。
