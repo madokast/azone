@@ -145,3 +145,4 @@
 - 按评审意见精简码元比较实现：移除 `compareCodeUnits` 及 `utils.test.ts`，Storage 仅在排序处保留三态辅助 `compareDescending`，游标过滤与 Memory 二分查找直接使用原生 `<`；契约注释与 Memory/Storage 分页对拍测试保留。
 - 恢复 PostService、identifier 与 MemoryPostService 的原有简洁注释，不再把默认字符串排序展开成码元术语；仅保留 Storage 用原生比较替代 localeCompare 的修复和分页对拍测试。
 - 进一步简化帖子降序排序：日志/目录/帖子路径直接使用原生 `sort().reverse()`，移除 `compareDescending` 辅助。
+- 补充注释说明加密边界：仅保护远端对象内容，本机 IndexedDB、配置与导出配置为明文；改密码不迁移、不重加密旧对象。

@@ -46,6 +46,7 @@ export default function Me({ theme, onThemeChange, s3Config, onS3ConfigChange, e
     onThemeChange(next as UiTheme);
   }
 
+  // 改密码只影响后续远端写入，不重加密旧对象，也不清本机明文缓存。
   const setEncryptConfig = (next: Partial<EncryptConfig>) => {
     setEncryptConfigState((prev) => ({ ...prev, ...next }));
     onEncryptConfigChange(next);
@@ -72,6 +73,7 @@ export default function Me({ theme, onThemeChange, s3Config, onS3ConfigChange, e
     };
   }, []);
 
+  // 导出配置含明文 S3 凭证和加密密码，仅用于个人迁移。
   const downloadAllConfig = () => {
     downloadJson('azone-config.json', { s3Config: s3ConfigState, encryptConfig: encryptConfigState, theme: themeState } as AllConfig);
   }

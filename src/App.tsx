@@ -92,6 +92,8 @@ export default function App() {
   }, [theme]);
 
 
+  // 加密只保护远端对象内容；本机 IndexedDB 缓存与 localStorage 配置（含 S3 凭证、密码）均为明文。
+  // 改或开关密码只重建调用链，不迁移、不重加密旧对象。
   const { cacheStorage, attachmentService, postService } = useMemo(() => {
     let objectStorage: ObjectStorage;
 
