@@ -138,3 +138,10 @@
 # 2026-12-17
 
 - 修复 Vercel 部署时 prepare 执行 git config 失败：新增 scripts/setup-git-hooks.mjs，仅在存在 .git 时设置 core.hooksPath，否则跳过；package.json prepare 改调用该脚本。
+
+# 2026-12-18
+
+- 修复帖子分页在“同秒/同日多条、随机后缀混合大小写与数字”时排序不一致导致漏帖或重复：在 `src/services/posts/utils.ts` 新增与原生 `<`/`>` 一致的 `compareCodeUnits`，Storage 的年份/月/日目录与帖子路径排序、`getPostsBefore` 游标过滤，以及 Memory 的二分插入/查找统一改用该比较器，不再混用依赖 locale 的 `localeCompare` 与原生 `<`；同步补充 Memory/Storage 分页对拍测试与比较器单测。
+- 按评审意见精简码元比较实现：移除 `compareCodeUnits` 及 `utils.test.ts`，Storage 仅在排序处保留三态辅助 `compareDescending`，游标过滤与 Memory 二分查找直接使用原生 `<`；契约注释与 Memory/Storage 分页对拍测试保留。
+- 恢复 PostService、identifier 与 MemoryPostService 的原有简洁注释，不再把默认字符串排序展开成码元术语；仅保留 Storage 用原生比较替代 localeCompare 的修复和分页对拍测试。
+- 进一步简化帖子降序排序：日志/目录/帖子路径直接使用原生 `sort().reverse()`，移除 `compareDescending` 辅助。

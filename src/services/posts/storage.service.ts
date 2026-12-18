@@ -68,17 +68,17 @@ export default class StoragePostService implements PostService {
     public async getLatestPosts(limit: number): Promise<Post[]> {
         const result: Post[] = [];
         const yearDirs = await this.objectStorage.list(this.rootDir + "/");
-        yearDirs.sort((a, b) => b.localeCompare(a)); // 年份降序
+        yearDirs.sort().reverse(); // 年份降序
         for (const yearDir of yearDirs) {
             const monthDirs = await this.objectStorage.list(yearDir);
-            monthDirs.sort((a, b) => b.localeCompare(a)); // 月份降序
+            monthDirs.sort().reverse(); // 月份降序
             for (const monthDir of monthDirs) {
                 const dayDirs = await this.objectStorage.list(monthDir);
-                dayDirs.sort((a, b) => b.localeCompare(a)); // 日期降序
+                dayDirs.sort().reverse(); // 日期降序
                 for (const dayDir of dayDirs) {
                     const dir = dayDir.endsWith("/") ? dayDir : dayDir + "/";
                     const postPaths = await this.objectStorage.list(dir);
-                    postPaths.sort((a, b) => b.localeCompare(a)); // post id 降序
+                    postPaths.sort().reverse(); // post id 降序
                     for (const postPath of postPaths) {
                         const post = await this.loadPost(postPath);
                         result.push(post);
@@ -96,17 +96,17 @@ export default class StoragePostService implements PostService {
     public async getPostsBefore(beforeId: string, limit: number): Promise<Post[]> {
         const result: Post[] = [];
         const yearDirs = await this.objectStorage.list(this.rootDir + "/");
-        yearDirs.sort((a, b) => b.localeCompare(a)); // 年份降序
+        yearDirs.sort().reverse(); // 年份降序
         for (const yearDir of yearDirs) {
             const monthDirs = await this.objectStorage.list(yearDir);
-            monthDirs.sort((a, b) => b.localeCompare(a)); // 月份降序
+            monthDirs.sort().reverse(); // 月份降序
             for (const monthDir of monthDirs) {
                 const dayDirs = await this.objectStorage.list(monthDir);
-                dayDirs.sort((a, b) => b.localeCompare(a)); // 日期降序
+                dayDirs.sort().reverse(); // 日期降序
                 for (const dayDir of dayDirs) {
                     const dir = dayDir.endsWith("/") ? dayDir : dayDir + "/";
                     const postPaths = await this.objectStorage.list(dir);
-                    postPaths.sort((a, b) => b.localeCompare(a)); // post id 降序
+                    postPaths.sort().reverse(); // post id 降序
                     for (const postPath of postPaths) {
                         const post = await this.loadPost(postPath);
                         if (post.id < beforeId) {
