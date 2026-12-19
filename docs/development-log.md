@@ -152,3 +152,5 @@
 # 2026-12-19
 
 - 为 `deletePost` 增加分阶段异常包装：新增 `PostDeleteError`（含 `stage`、`postId`、`cause`、`attachmentFailures`）并从 posts 服务导出；`StoragePostService` 将读取帖子、删除附件、删除帖子对象分别归入 `load`、`attachment`、`post` 阶段，`MemoryPostService` 的附件删除同步归入 `attachment` 阶段。附件删除改用 `Promise.allSettled` 汇总全部失败附件及原因，`PostService` 接口文档补充异常契约，并补充异常类、各阶段及多附件失败测试。
+- 新增帖子删除操作菜单：帖子元信息行右侧增加 “⋯” 触发按钮，点击通过 antd-mobile `Popover.Menu` 展开整体 12px 圆角的单操作菜单，仅含 Delete；选择后二次确认，成功后从列表移除并提示，失败时 `console.error` 记录帖子 ID 与完整原始错误，toast 按 `PostDeleteError.stage` 区分加载、附件或帖子对象删除失败，未分类错误回退为 “Failed to delete the post. Please try again.”。补充省略号菜单、单一 Delete 操作绑定、删除中禁用状态及阶段文案测试。
+- 新增已损坏附件通用图标：`src/assets/broken-attachment.svg` 采用与现有图标一致的 `#13227a` 单色、1024×1024 viewBox 与透明背景，以撕裂的文档页表示附件已损坏；`src/assets/index.tsx` 导出 `brokenAttachmentIcon`，供后续损坏附件占位使用。
