@@ -160,3 +160,4 @@
 - 将若干 TypeScript 源文件的可执行位去掉，权限改为普通文件 `644`；仓库内仅保留 `.githooks/pre-commit` 为可执行。
 - 切 tab / 切路由时显式 `scrollTo(0, 0)` 回到顶部，落实“切 tab 就是刷新”的滚动位置约定。
 - 将 `TabBarScrollAction` 改为 `as const` 对象，滚动动作改为引用 `Show` / `Hide` / `Keep`，字符串值仍为 `show` / `hide` / `keep`。
+- 将 `UiTheme`、`PostDeleteStage` 以及 S3 列表测试中的 file/folder 判别改为同样的 `as const` 对象，使用处改为引用常量，原有字符串值保持不变。

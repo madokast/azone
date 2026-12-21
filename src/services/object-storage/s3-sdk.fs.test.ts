@@ -58,8 +58,15 @@ type S3MockOptions = {
     repeatContinuationToken?: boolean;
 };
 
+const ListEntryKind = {
+    File: "file",
+    Folder: "folder",
+} as const;
+
+type ListEntryKind = (typeof ListEntryKind)[keyof typeof ListEntryKind];
+
 type ListEntry = {
-    kind: "file" | "folder";
+    kind: ListEntryKind;
     path: string;
 };
 
@@ -103,8 +110,8 @@ function getListEntries(objects: Map<string, Buffer>, prefix: string, delimiter:
     }
 
     return [
-        ...files.map(path => ({ kind: "file" as const, path })),
-        ...Array.from(folders, path => ({ kind: "folder" as const, path })),
+        ...files.map(path => ({ kind: ListEntryKind.File, path })),
+        ...Array.from(folders, path => ({ kind: ListEntryKind.Folder, path })),
     ].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
 }
 
@@ -114,8 +121,8 @@ function buildListPage(entries: ListEntry[], pageSize: number, offset: number, o
     const isTruncated = end < entries.length;
 
     return {
-        files: pageEntries.filter(entry => entry.kind === "file").map(entry => entry.path),
-        folders: pageEntries.filter(entry => entry.kind === "folder").map(entry => entry.path),
+        files: pageEntries.filter(entry => entry.kind === ListEntryKind.File).map(entry => entry.path),
+        folders: pageEntries.filter(entry => entry.kind === ListEntryKind.Folder).map(entry => entry.path),
         isTruncated,
         nextContinuationToken: isTruncated && !omitNextContinuationToken ? encodeListContinuationToken(end) : undefined,
     };

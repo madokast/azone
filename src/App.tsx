@@ -5,7 +5,7 @@ import {
   subscribeConfig,
   setTheme as persistTheme,
   updateS3Config as persistS3Config,
-  type UiTheme,
+  UiTheme,
   S3Config,
   defaultS3Config,
   defaultUiConfig,
@@ -48,7 +48,7 @@ export default function App() {
 
     const unsubscribe = subscribeConfig((config) => {
       if (cancelled) return;
-      const nextTheme = (config.ui?.theme ?? "system") as UiTheme;
+      const nextTheme = (config.ui?.theme ?? UiTheme.System) as UiTheme;
       setTheme(nextTheme);
     });
 
@@ -63,25 +63,25 @@ export default function App() {
 
     const root = document.documentElement;
     const body = document.body;
-    const applyTheme = (next: "light" | "dark") => {
+    const applyTheme = (next: typeof UiTheme.Light | typeof UiTheme.Dark) => {
       root.setAttribute("data-prefers-color-scheme", next);
       root.style.colorScheme = next;
       body.style.colorScheme = next;
     };
 
-    if (theme === "dark") {
-      applyTheme("dark");
+    if (theme === UiTheme.Dark) {
+      applyTheme(UiTheme.Dark);
       return;
     }
 
-    if (theme === "light") {
-      applyTheme("light");
+    if (theme === UiTheme.Light) {
+      applyTheme(UiTheme.Light);
       return;
     }
 
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const syncFromSystem = (isDark: boolean) =>
-      applyTheme(isDark ? "dark" : "light");
+      applyTheme(isDark ? UiTheme.Dark : UiTheme.Light);
     const handleChange = (event: MediaQueryListEvent) => {
       syncFromSystem(event.matches);
     };

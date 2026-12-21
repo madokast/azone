@@ -1,4 +1,11 @@
-export type PostDeleteStage = "load" | "attachment" | "post";
+export const PostDeleteStage = {
+  Load: "load",
+  Attachment: "attachment",
+  Post: "post",
+} as const;
+
+export type PostDeleteStage =
+  (typeof PostDeleteStage)[keyof typeof PostDeleteStage];
 
 /**
  * deletePost 分阶段失败时抛出的错误。

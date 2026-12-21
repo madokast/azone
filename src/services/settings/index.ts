@@ -2,12 +2,12 @@ export type {
   AppConfig,
   S3Config,
   UiConfig,
-  UiTheme,
   EncryptConfig,
 } from "./schema";
 export {
   CONFIG_VERSION,
   STORAGE_KEY,
+  UiTheme,
   defaultConfig,
   defaultS3Config,
   defaultUiConfig,

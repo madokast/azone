@@ -7,7 +7,7 @@ import { MemoryAttachmentService } from "../attachments/memory.service";
 import { StorageAttachmentService } from "../attachments/storage.service";
 import type { AttachmentService } from "../attachments";
 import type { ObjectStorage } from "../object-storage/interface";
-import { PostDeleteError } from "./errors";
+import { PostDeleteError, PostDeleteStage } from "./errors";
 
 type TestNowState = {
     value: Date
@@ -340,7 +340,7 @@ describe("StoragePostService.deletePost", () => {
         const caught = await service.deletePost(post.id).catch(error => error);
         expect(caught).toBeInstanceOf(PostDeleteError);
         const error = caught as PostDeleteError;
-        expect(error.stage).toBe("attachment");
+        expect(error.stage).toBe(PostDeleteStage.Attachment);
         expect(error.postId).toBe(post.id);
         expect(error.cause).toBeUndefined();
         expect(error.attachmentFailures).toHaveLength(2);
@@ -365,7 +365,7 @@ describe("StoragePostService.deletePost", () => {
         const caught = await service.deletePost(missingId).catch(error => error);
         expect(caught).toBeInstanceOf(PostDeleteError);
         const error = caught as PostDeleteError;
-        expect(error.stage).toBe("load");
+        expect(error.stage).toBe(PostDeleteStage.Load);
         expect(error.postId).toBe(missingId);
         expect(error.attachmentFailures).toBeUndefined();
         expect(error.cause).toBeInstanceOf(Error);
@@ -401,7 +401,7 @@ describe("StoragePostService.deletePost", () => {
         const caught = await service.deletePost(post.id).catch(error => error);
         expect(caught).toBeInstanceOf(PostDeleteError);
         const error = caught as PostDeleteError;
-        expect(error.stage).toBe("post");
+        expect(error.stage).toBe(PostDeleteStage.Post);
         expect(error.postId).toBe(post.id);
         expect(error.cause).toBe(postDeleteError);
         expect(error.attachmentFailures).toBeUndefined();

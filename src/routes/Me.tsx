@@ -1,5 +1,5 @@
 import { Divider, Form, Segmented, Tag, Input, Button, Switch } from 'antd-mobile';
-import { EncryptConfig, S3Config, type UiTheme } from '../services/settings';
+import { EncryptConfig, S3Config, UiTheme } from '../services/settings';
 import { useEffect, useRef, useState } from 'react';
 import { EyeInvisibleOutline, EyeOutline } from 'antd-mobile-icons'
 import { createS3ObjectStorage } from '../services/object-storage/s3-sdk.fs';
@@ -243,9 +243,9 @@ export default function Me({ theme, onThemeChange, s3Config, onS3ConfigChange, e
         <Form.Item name='theme' label='Theme' childElementPosition='right' initialValue={themeState}>
           <Segmented
             options={[
-              { label: 'System', value: 'system' },
-              { label: 'Light', value: 'light' },
-              { label: 'Dark', value: 'dark' }
+              { label: 'System', value: UiTheme.System },
+              { label: 'Light', value: UiTheme.Light },
+              { label: 'Dark', value: UiTheme.Dark }
             ]}
             value={themeState}
             onChange={setTheme}

@@ -3,7 +3,7 @@ import { extractYYYYMMDD, generateId } from '../identifier';
 import { formatDate } from './utils';
 import { ObjectStorage } from '../object-storage/interface';
 import { AttachmentService } from '../attachments';
-import { PostDeleteError } from './errors';
+import { PostDeleteError, PostDeleteStage } from './errors';
 
 // 统一时间来源的类型，便于在生产环境用真实时间、在测试中注入可控时间。
 export type Clock = () => Date;
@@ -65,7 +65,7 @@ export default class StoragePostService implements PostService {
         try {
             post = await this.loadPost(path);
         } catch (cause) {
-            throw new PostDeleteError("load", id, { cause });
+            throw new PostDeleteError(PostDeleteStage.Load, id, { cause });
         }
 
         // 先删关联附件，全部成功后再删帖子：附件删除失败时保留帖子，避免留下无法追踪的附件。
@@ -79,13 +79,13 @@ export default class StoragePostService implements PostService {
                 : []
         );
         if (attachmentFailures.length > 0) {
-            throw new PostDeleteError("attachment", id, { attachmentFailures });
+            throw new PostDeleteError(PostDeleteStage.Attachment, id, { attachmentFailures });
         }
 
         try {
             await this.objectStorage.delete(path);
         } catch (cause) {
-            throw new PostDeleteError("post", id, { cause });
+            throw new PostDeleteError(PostDeleteStage.Post, id, { cause });
         }
     }
 

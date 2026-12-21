@@ -2,7 +2,13 @@
  * Settings module schema for local-only app configuration.
  * Keep this small and serializable.
  */
-export type UiTheme = "light" | "dark" | "system";
+export const UiTheme = {
+  Light: "light",
+  Dark: "dark",
+  System: "system",
+} as const;
+
+export type UiTheme = (typeof UiTheme)[keyof typeof UiTheme];
 
 export type UiConfig = {
   theme: UiTheme;
@@ -34,7 +40,7 @@ export const STORAGE_KEY = "azone.config";
 export const CONFIG_VERSION = 1 as const;
 
 export const defaultUiConfig: UiConfig = {
-  theme: "system",
+  theme: UiTheme.System,
 };
 
 export const defaultS3Config: S3Config = {

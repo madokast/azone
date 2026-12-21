@@ -4,7 +4,7 @@ import { MemoryPostService } from "./memory.service";
 import { formatDate } from "./utils";
 import type { AttachmentService, Attachment, AttachmentURLProvider, MetaAttachment, AttachmentUpload } from "../attachments";
 import { MemoryAttachmentService } from "../attachments/memory.service";
-import { PostDeleteError } from "./errors";
+import { PostDeleteError, PostDeleteStage } from "./errors";
 
 type TestNowState = {
   value: Date
@@ -485,7 +485,7 @@ describe("MemoryPostService.deletePost", () => {
     const caught = await service.deletePost(post.id).catch(error => error);
     expect(caught).toBeInstanceOf(PostDeleteError);
     const error = caught as PostDeleteError;
-    expect(error.stage).toBe("attachment");
+    expect(error.stage).toBe(PostDeleteStage.Attachment);
     expect(error.postId).toBe(post.id);
     expect(error.cause).toBeUndefined();
     expect(error.attachmentFailures).toHaveLength(2);

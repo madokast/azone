@@ -3,7 +3,7 @@ import { generateId } from '../identifier';
 import { formatDate } from './utils';
 import { MemoryAttachmentService } from '../attachments/memory.service';
 import type { AttachmentService } from '../attachments';
-import { PostDeleteError } from './errors';
+import { PostDeleteError, PostDeleteStage } from './errors';
 
 type Clock = () => Date;
 
@@ -59,7 +59,7 @@ export class MemoryPostService implements PostService {
         : []
     );
     if (attachmentFailures.length > 0) {
-      throw new PostDeleteError("attachment", id, { attachmentFailures });
+      throw new PostDeleteError(PostDeleteStage.Attachment, id, { attachmentFailures });
     }
 
     this.posts = this.posts.filter(candidate => candidate.id !== id);
