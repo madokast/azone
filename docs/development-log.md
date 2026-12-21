@@ -161,3 +161,12 @@
 - 切 tab / 切路由时显式 `scrollTo(0, 0)` 回到顶部，落实“切 tab 就是刷新”的滚动位置约定。
 - 将 `TabBarScrollAction` 改为 `as const` 对象，滚动动作改为引用 `Show` / `Hide` / `Keep`，字符串值仍为 `show` / `hide` / `keep`。
 - 将 `UiTheme`、`PostDeleteStage` 以及 S3 列表测试中的 file/folder 判别改为同样的 `as const` 对象，使用处改为引用常量，原有字符串值保持不变。
+- 在 `docs/to-do.md` 记下 Media tab 需要检查问题，本轮只登记、不处理。
+- 更新 `docs/并发发帖删帖模型.md`：`posts` 与 tombstone 只由 drain 消费者写入；删除成功回调只入队，不直接改列表。
+- 约定同秒乱序漏读为 feature：没有同秒乱序时窗口中间不得有未加载空洞；存在同秒乱序时该秒至少加载到一条。
+- 将切 tab 回到顶部标为已实现；空窗口锚点规则定为 `posts` 非空则两个锚点必有值，`posts` 为空且 `hasOlder = false` 时锚点置空；列表对账状态收进 Home 实例持有的同一个类，由 drain 管理。
+- 删除后固定调用一次 `loadOlder`，仅当视口下方未显示帖子少于 5 条时才真正加载更早一页。
+- 混合正常与 broken 附件时，查看器保留 broken 项；缩略图与全屏翻到 broken 都显示同一张 broken 图标，且不可作为打开入口。
+- Home 进入 fatal 后展示置顶红色横幅 `Something went wrong. Please refresh the page.`，发布和删除按钮使用真正的 `disabled`，不 toast。
+- 将 `needRefreshTop` 改为 `hasNewer`，向上加载改为 `loadNewer`：发帖后 drain 调用一次，仅当视口上方未显示帖子少于 5 条时才加载最早的一页更新帖；用户上翻且 `hasNewer` 为真时入队 `needLoadNewerEvent`，去重只看队列。
+- 向上插入后采用反向列表通行做法：滚动位置为 0 时不修正；否则在绘制前按 `scrollHeight` 差值修正 `scrollTop`，并关掉 `overflow-anchor`。同时记下该做法的限制：不保证绝对零位移、必须在绘制前修正、加载中继续滑动可能干扰修正。
