@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   getNextTabBarState,
+  TabBarScrollAction,
   TAB_BAR_SCROLL_THRESHOLD,
   TAB_BAR_TOP_SHOW_OFFSET,
 } from './scroll';
@@ -49,9 +50,9 @@ export function useAutoHideTabBar() {
           lastScrollY.current = currentY;
         }
 
-        if (action === 'keep') return;
+        if (action === TabBarScrollAction.Keep) return;
 
-        const nextVisible = action === 'show';
+        const nextVisible = action === TabBarScrollAction.Show;
         isTabBarVisibleRef.current = nextVisible;
         setIsTabBarVisible(nextVisible);
       });

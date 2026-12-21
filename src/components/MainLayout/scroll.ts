@@ -1,4 +1,11 @@
-export type TabBarScrollAction = "show" | "hide" | "keep";
+export const TabBarScrollAction = {
+  Show: "show",
+  Hide: "hide",
+  Keep: "keep",
+} as const;
+
+export type TabBarScrollAction =
+  (typeof TabBarScrollAction)[keyof typeof TabBarScrollAction];
 
 // 忽略小于 8px 的滚动变化，避免手指轻微抖动或滚轮小幅滚动导致 TabBar 闪烁。
 export const TAB_BAR_SCROLL_THRESHOLD = 8;
@@ -38,23 +45,23 @@ export function getNextTabBarState({
 }: GetNextTabBarStateOptions): TabBarScrollAction {
   // 接近顶部时优先显示导航，这是用户最容易需要切换页面的位置。
   if (currentY <= topShowOffset) {
-    return isVisible ? "keep" : "show";
+    return isVisible ? TabBarScrollAction.Keep : TabBarScrollAction.Show;
   }
 
   const deltaY = currentY - lastY;
 
   // 小幅滚动通常来自手抖、惯性滚动尾段或滚轮细小刻度，保持当前状态更稳定。
   if (Math.abs(deltaY) < threshold) {
-    return "keep";
+    return TabBarScrollAction.Keep;
   }
 
   // scrollY 变大代表向下滚动：内容向下看，隐藏底部栏让出阅读空间。
   if (deltaY > 0) {
-    return isVisible ? "hide" : "keep";
+    return isVisible ? TabBarScrollAction.Hide : TabBarScrollAction.Keep;
   }
 
   // scrollY 变小代表向上滚动：用户可能想回到导航或切换页面，显示底部栏。
-  return isVisible ? "keep" : "show";
+  return isVisible ? TabBarScrollAction.Keep : TabBarScrollAction.Show;
 }
 
 type ScrollWindow = {
