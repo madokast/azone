@@ -56,3 +56,15 @@ export function getNextTabBarState({
   // scrollY 变小代表向上滚动：用户可能想回到导航或切换页面，显示底部栏。
   return isVisible ? "keep" : "show";
 }
+
+type ScrollWindow = {
+  scrollTo: (x: number, y: number) => void;
+};
+
+/**
+ * 切 tab / 切路由视为刷新，需要立刻回到页面顶部。
+ * 不用 smooth，避免看起来像还停在上一页的滚动位置。
+ */
+export function scrollWindowToTop(win: ScrollWindow = window): void {
+  win.scrollTo(0, 0);
+}

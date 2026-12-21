@@ -5,6 +5,7 @@ import { AppOutline, PicturesOutline, UserSetOutline } from 'antd-mobile-icons';
 import { type UiTheme } from '../../services/settings';
 import { appColor } from '../../styles/theme-tokens'
 import { useAutoHideTabBar } from './useAutoHideTabBar';
+import { scrollWindowToTop } from './scroll';
 import AppShell from '../AppShell';
 
 type MainLayoutProps = {
@@ -30,6 +31,11 @@ export default function MainLayout({ theme, onThemeChange }: MainLayoutProps) {
   // 当路径变化时更新激活状态
   useEffect(() => {
     setActiveKey(getActiveKey());
+  }, [path]);
+
+  // 产品定义切 tab 就是刷新：路由一切换就回到顶部。
+  useEffect(() => {
+    scrollWindowToTop();
   }, [path]);
 
   // 处理 TabBar 变化

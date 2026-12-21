@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { getNextTabBarState } from "./scroll";
+import { describe, expect, it, vi } from "vitest";
+import { getNextTabBarState, scrollWindowToTop } from "./scroll";
 
 describe("getNextTabBarState", () => {
   it("keeps the tab bar visible near the top", () => {
@@ -17,5 +17,16 @@ describe("getNextTabBarState", () => {
   it("keeps the current state for small scroll jitter", () => {
     expect(getNextTabBarState({ currentY: 86, lastY: 80, isVisible: true })).toBe("keep");
     expect(getNextTabBarState({ currentY: 74, lastY: 80, isVisible: false })).toBe("keep");
+  });
+});
+
+describe("scrollWindowToTop", () => {
+  it("scrolls the window to the top immediately", () => {
+    const scrollTo = vi.fn();
+
+    scrollWindowToTop({ scrollTo });
+
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
   });
 });
