@@ -170,3 +170,7 @@
 - Home 进入 fatal 后展示置顶红色横幅 `Something went wrong. Please refresh the page.`，发布和删除按钮使用真正的 `disabled`，不 toast。
 - 将 `needRefreshTop` 改为 `hasNewer`，向上加载改为 `loadNewer`：发帖后 drain 调用一次，仅当视口上方未显示帖子少于 5 条时才加载最早的一页更新帖；用户上翻且 `hasNewer` 为真时入队 `needLoadNewerEvent`，去重只看队列。
 - 向上插入后采用反向列表通行做法：滚动位置为 0 时不修正；否则在绘制前按 `scrollHeight` 差值修正 `scrollTop`，并关掉 `overflow-anchor`。同时记下该做法的限制：不保证绝对零位移、必须在绘制前修正、加载中继续滑动可能干扰修正。
+
+# 2026-12-22
+
+- 约定 Post 的 Expand / Collapse 点击后立即生效，不入队、不等回调；布局完成后只通知 Home 高度已变化，不携带前后高度。Home 重测 `scrollHeight` 后按需补一次滚动修正；`overflow-anchor` 只在 `loadNewer` 手动修正期间关闭。
