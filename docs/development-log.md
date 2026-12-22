@@ -183,3 +183,4 @@
 - 删除文档中残留的 `nextCursor` / `hasMore` 说法。尾部游标取原始页最后一条 ID；`hasOlder` 只按原始页是否满 `pageSize` 判断。
 - 将 fatal、刷新和重新进入后的已删帖可见性改成与第 11 节一致：S3 `list` 成功时通常不再返回已删帖；`list` 失败回退旧列表缓存时仍可能出现。
 - 重定 fatal：进入后不清空队列，drain 继续工作。成功回调只入队。drain 看到写事件时 toast `Could not update the list. Please refresh the page.`，表示列表更新失败而不是发帖或删帖失败；读事件忽略。发布和删除按钮继续显示并禁用。已打开的发布弹窗留着，提交按钮禁用。
+- 约定未显示帖子计数：drain 在布局完成后用 `getBoundingClientRect()` 测量。与窗口视口有任何相交就算已显示，半露出不算未显示。上方 `rect.bottom <= 0`、下方 `rect.top >= window.innerHeight` 才计入未显示。
