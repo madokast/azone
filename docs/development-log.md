@@ -182,3 +182,4 @@
 - 约定空窗口重建和初始加载也按 `deletedIds` 过滤；锚点、`hasOlder`、`hasNewer` 一律按过滤前的原始页确定。删除帖子本身不改变锚点。过滤后 `posts` 为空且 `hasOlder = true` 时保留锚点，由本轮结束后的充足检测入队 `needLoadOlderEvent`。
 - 删除文档中残留的 `nextCursor` / `hasMore` 说法。尾部游标取原始页最后一条 ID；`hasOlder` 只按原始页是否满 `pageSize` 判断。
 - 将 fatal、刷新和重新进入后的已删帖可见性改成与第 11 节一致：S3 `list` 成功时通常不再返回已删帖；`list` 失败回退旧列表缓存时仍可能出现。
+- 重定 fatal：进入后不清空队列，drain 继续工作。成功回调只入队。drain 看到写事件时 toast `Could not update the list. Please refresh the page.`，表示列表更新失败而不是发帖或删帖失败；读事件忽略。发布和删除按钮继续显示并禁用。已打开的发布弹窗留着，提交按钮禁用。
