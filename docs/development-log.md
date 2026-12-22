@@ -178,3 +178,4 @@
 - 滑动改为检测动作开始：UI 只调用包装函数，不读取 `posts` / `hasNewer` / `hasOlder`，也不查看队列。包装函数内部判断 flag 并去重入队；drain 内做充足检测。每轮 feed 逻辑结束后 drain 再检测一次，不充足则入队留给下一轮。
 - 约定 drain 每轮固定顺序：网络完成 → 更新状态 → 更新 UI → 手动等待布局完成 → 检测是否入队 → 再处理下一批。drain 不是 React 组件，不使用 `useLayoutEffect`。
 - 约定滚动责任：Expand / Collapse 平时由浏览器 `overflow-anchor` 负责；`loadNewer` 插入和删除由 drain 在布局完成后手动按高度差修正，修正期间关掉 `overflow-anchor`。同一轮删除后必须先改 UI、等待布局并完成滚动修正，再调用 `loadOlder`。
+- 约定读取接口由服务保证 id 降序：Home 只验收，不在验收前反转或排序。`getLatestPosts` 的初始加载和空窗口重建同样先验收再使用。
