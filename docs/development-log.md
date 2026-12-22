@@ -174,3 +174,4 @@
 # 2026-12-22
 
 - 约定 Post 的 Expand / Collapse 点击后立即生效，不入队、不等回调；布局完成后只通知 Home 高度已变化，不携带前后高度。Home 重测 `scrollHeight` 后按需补一次滚动修正；`overflow-anchor` 只在 `loadNewer` 手动修正期间关闭。
+- 分页结果改为先验收再使用：`getPostsBefore` / `getPostsAfter` 返回非空页时，先检查每条 ID 相对旧游标 / `topAnchor` 的契约和排序，通过后才合并列表并推进锚点；不再先推进再回头检查新游标是否前进。
