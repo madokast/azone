@@ -186,3 +186,4 @@
 - 约定未显示帖子计数：drain 在布局完成后用 `getBoundingClientRect()` 测量。与窗口视口有任何相交就算已显示，半露出不算未显示。上方 `rect.bottom <= 0`、下方 `rect.top >= window.innerHeight` 才计入未显示。
 - 将充足判断中的未显示帖子阈值写成具名常量 `unseenPostThreshold`，当前值为 5，禁止在判断里直接写魔法数。
 - 约定同一帖上查看附件和删除互斥：查看器打开时不能开始删除该帖；删除进入 `deleting` 后不能打开查看器；删除失败后仍在的附件可以继续点击查看。
+- 约定已赋值的锚点不再置空。`getLatestPosts` 只用于 Home 生命周期开始时的初始加载，以及锚点为空且发新帖时建立窗口。`posts` 为空但 `topAnchor` 已有值时，`loadNewer` 仍走 `getPostsAfter`。
